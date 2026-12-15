@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Evaluación API - Autenticación</title>
+</head>
+<body>
+  <!-- VISTA 1: AUTENTICACIÓN -->
+  <section id="vista-auth">
+    <h1>Acceso al Sistema</h1>
+    <p id="mensaje-estado" role="alert"></p>
+
+    <h2>Iniciar Sesión</h2>
+    <form id="form-login">
+      <input type="email" id="login-email" placeholder="Correo electrónico" required />
+      <input type="password" id="login-password" placeholder="Contraseña" required />
+      <button type="submit">Entrar</button>
+    </form>
+
+    <hr />
+
+    <h2>Registro de Usuario</h2>
+    <form id="form-register">
+      <input type="text" id="reg-nombre" placeholder="Nombre" minlength="2" required />
+      <input type="text" id="reg-apellido" placeholder="Apellido" minlength="2" required />
+      <input type="email" id="reg-email" placeholder="Correo electrónico" required />
+      <input type="password" id="reg-password" placeholder="Contraseña (mín. 6)" minlength="6" required />
+      <input type="password" id="reg-confirm" placeholder="Confirmar contraseña" minlength="6" required />
+      <button type="submit">Registrarse</button>
+    </form>
+  </section>
+
+  <!-- VISTA 2: POST-LOGIN -->
+  <section id="vista-principal" hidden>
+    <header>
+      <span id="saludo-usuario"></span>
+      <button id="btn-logout" type="button">Cerrar sesión</button>
+    </header>
+    <hr />
+    <div id="contenedor-api">
+      <p>Sesión iniciada correctamente. Aquí se cargará la API externa.</p>
+    </div>
+  </section>
+
+  <script type="module">
+    import {
+      registrarUsuario,
+      iniciarSesion,
+      obtenerSesion,
+      cerrarSesion,
+    } from "./js/auth.js";
+
+    const vistaAuth = document.getElementById("vista-auth");
+    const vistaPrincipal = document.getElementById("vista-principal");
+    const mensajeEstado = document.getElementById("mensaje-estado");
+    const saludoUsuario = document.getElementById("saludo-usuario");
+
+    function mostrarMensaje(texto, esError = false) {
+      mensajeEstado.textContent = texto;
+      mensajeEstado.style.color = esError ? "crimson" : "green";
+    }
+
+    function actualizarVista() {
+      const usuario = obtenerSesion();
+      if (usuario) {
+        vistaAuth.hidden = true;
+        vistaPrincipal.hidden = false;
+        saludoUsuario.textContent = `Bienvenido, ${usuario.nombre} ${usuario.apellido} (${usuario.email})`;
+      } else {
+        vistaAuth.hidden = false;
+        vistaPrincipal.hidden = true;
+      }
+    }
+
+    document.getElementById("form-register").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      mostrarMensaje("Registrando...");
+      try {
+        await registrarUsuario({
+          nombre: document.getElementById("reg-nombre").value,
+          apellido: document.getElementById("reg-apellido").value,
+          email: document.getElementById("reg-email").value,
+          password: document.getElementById("reg-password").value,
+          confirm_password: document.getElementById("reg-confirm").value,
+        });
+        mostrarMensaje("Registro exitoso. Ahora puedes iniciar sesión.");
+        e.target.reset();
+      } catch (error) {
+        mostrarMensaje(error.message, true);
+      }
+    });
+
+    document.getElementById("form-login").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      mostrarMensaje("Verificando credenciales...");
+      try {
+        await iniciarSesion({
+          email: document.getElementById("login-email").value,
+          password: document.getElementById("login-password").value,
+        });
+        mostrarMensaje("");
+        e.target.reset();
+        actualizarVista();
+      } catch (error) {
+        mostrarMensaje(error.message, true);
+      }
+    });
+
+    document.getElementById("btn-logout").addEventListener("click", () => {
+      cerrarSesion();
+      actualizarVista();
+    });
+
+    actualizarVista();
+  </script>
+</body>
+</html>
