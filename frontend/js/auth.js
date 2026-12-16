@@ -129,6 +129,7 @@ export function obtenerSesion() {
   }
 }
 
+/** Borra la sesión guardada en el navegador. */
 export function cerrarSesion() {
   try {
     localStorage.removeItem(SESSION_KEY);

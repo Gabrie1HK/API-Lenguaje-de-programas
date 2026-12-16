@@ -1,6 +1,8 @@
 const POKEAPI_BASE = "https://pokeapi.co/api/v2";
 const MENSAJE_SIN_CONEXION =
   "No se pudo conectar con PokéAPI. Revisa tu conexión a internet.";
+// Tope alto para traer el índice completo de nombres en una sola petición
+const LIMITE_INDICE = 100000;
 let indiceNombresCache = null;
 
 /**
@@ -17,12 +19,16 @@ function formatearPokemon(data) {
     tipos: Array.isArray(data.types)
       ? data.types.map((t) => t.type.name)
       : [],
+    // Las 6 estadísticas base (la ficha de detalle las muestra todas)
     stats: Array.isArray(data.stats)
-      ? data.stats.slice(0, 4).map((s) => ({
+      ? data.stats.map((s) => ({
           nombre: s.stat.name,
           valor: s.base_stat,
         }))
       : [],
+    // PokéAPI entrega la altura en decímetros y el peso en hectogramos
+    altura: typeof data.height === "number" ? data.height / 10 : null, // metros
+    peso: typeof data.weight === "number" ? data.weight / 10 : null, // kg
   };
 }
 
@@ -119,7 +125,7 @@ export async function buscarPokemonEnTiempoReal(termino) {
   // Cargar índice ligero de nombres una sola vez para permitir búsqueda parcial en tiempo real
   if (!indiceNombresCache) {
     const data = await obtenerJson(
-      `${POKEAPI_BASE}/pokemon?limit=1000`,
+      `${POKEAPI_BASE}/pokemon?limit=${LIMITE_INDICE}`,
       "Error al consultar el índice de Pokémon.",
     );
     indiceNombresCache = Array.isArray(data.results) ? data.results : [];

@@ -8,6 +8,8 @@ Nombre = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, m
 
 
 class UserRegisterIn(BaseModel):
+    """Datos que recibe POST /register."""
+
     nombre: Nombre
     apellido: Nombre
     email: EmailStr
@@ -16,12 +18,15 @@ class UserRegisterIn(BaseModel):
 
     @model_validator(mode="after")
     def verificar_passwords(self):
+        """Rechaza el registro (422) si las dos contraseñas no coinciden."""
         if self.password != self.confirm_password:
             raise ValueError("Las contraseñas no coinciden")
         return self
 
 
 class UserLoginIn(BaseModel):
+    """Datos que recibe POST /login."""
+
     email: EmailStr
     # Sin min_length: una contrasena vacia es una credencial invalida y debe
     # responder 401, no 422.
@@ -29,6 +34,8 @@ class UserLoginIn(BaseModel):
 
 
 class UserOut(BaseModel):
+    """Usuario que se devuelve al cliente (nunca incluye la contraseña)."""
+
     id: int
     nombre: str
     apellido: str
@@ -36,5 +43,7 @@ class UserOut(BaseModel):
 
 
 class LoginResponse(BaseModel):
+    """Respuesta de un login exitoso."""
+
     mensaje: str
     usuario: UserOut
