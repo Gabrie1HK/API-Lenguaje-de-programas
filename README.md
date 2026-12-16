@@ -15,10 +15,14 @@ backend/
   requirements.txt
 frontend/
   index.html
+  css/styles.css
   js/auth.js
+  js/api.js
 ```
 
 ## Ejecución
+
+### Backend
 
 ```bash
 cd backend
@@ -33,6 +37,23 @@ uvicorn main:app --reload
 
 > La base de datos es en memoria: los usuarios se pierden al reiniciar el
 > proceso.
+
+### Frontend
+
+Los módulos ES (`type="module"`) requieren servirse por HTTP; abrir
+`index.html` directamente con `file://` provoca errores de CORS en el
+navegador. Con el backend en marcha en el puerto 8000:
+
+```bash
+cd frontend
+python -m http.server 5500
+```
+
+- Aplicación web: http://127.0.0.1:5500
+- `js/auth.js` consume `http://127.0.0.1:8000/api/v1/auth`.
+- `js/api.js` consume PokéAPI (`https://pokeapi.co/api/v2`): carga inicial de
+  20 Pokémon al iniciar sesión y buscador en tiempo real por nombre parcial,
+  nombre exacto o ID (con debounce de 300 ms).
 
 ## Contrato de autenticación
 

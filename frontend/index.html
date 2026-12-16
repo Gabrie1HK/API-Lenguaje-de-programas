@@ -4,42 +4,159 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Evaluación API - Autenticación</title>
+  <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
   <!-- VISTA 1: AUTENTICACIÓN -->
-  <section id="vista-auth">
-    <h1>Acceso al Sistema</h1>
-    <p id="mensaje-estado" role="alert"></p>
+  <section id="vista-auth" class="auth-wrapper">
+    <div class="auth-card">
+      <h1 class="auth-title">Acceso al Sistema</h1>
 
-    <h2>Iniciar Sesión</h2>
-    <form id="form-login">
-      <input type="email" id="login-email" placeholder="Correo electrónico" required />
-      <input type="password" id="login-password" placeholder="Contraseña" required />
-      <button type="submit">Entrar</button>
-    </form>
+      <div class="tabs" role="tablist" aria-label="Seleccionar formulario">
+        <button
+          type="button"
+          id="tab-login"
+          class="tab-btn active"
+          role="tab"
+          aria-selected="true"
+          aria-controls="form-login"
+        >
+          Iniciar sesión
+        </button>
+        <button
+          type="button"
+          id="tab-register"
+          class="tab-btn"
+          role="tab"
+          aria-selected="false"
+          aria-controls="form-register"
+        >
+          Registrarse
+        </button>
+      </div>
 
-    <hr />
+      <p id="mensaje-estado" class="alerta info" role="alert" hidden></p>
 
-    <h2>Registro de Usuario</h2>
-    <form id="form-register">
-      <input type="text" id="reg-nombre" placeholder="Nombre" minlength="2" required />
-      <input type="text" id="reg-apellido" placeholder="Apellido" minlength="2" required />
-      <input type="email" id="reg-email" placeholder="Correo electrónico" required />
-      <input type="password" id="reg-password" placeholder="Contraseña (mín. 6)" minlength="6" required />
-      <input type="password" id="reg-confirm" placeholder="Confirmar contraseña" minlength="6" required />
-      <button type="submit">Registrarse</button>
-    </form>
+      <form id="form-login" class="form-stack" role="tabpanel">
+        <div class="field">
+          <label for="login-email">Correo electrónico</label>
+          <input
+            type="email"
+            id="login-email"
+            name="email"
+            placeholder="Correo electrónico"
+            autocomplete="email"
+            required
+          />
+        </div>
+        <div class="field">
+          <label for="login-password">Contraseña</label>
+          <input
+            type="password"
+            id="login-password"
+            name="password"
+            placeholder="Contraseña"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+        <button type="submit" class="btn-primary">Entrar</button>
+      </form>
+
+      <form id="form-register" class="form-stack" role="tabpanel" hidden>
+        <div class="form-row">
+          <div class="field">
+            <label for="reg-nombre">Nombre</label>
+            <input
+              type="text"
+              id="reg-nombre"
+              name="nombre"
+              placeholder="Nombre"
+              autocomplete="given-name"
+              minlength="2"
+              maxlength="50"
+              required
+            />
+          </div>
+          <div class="field">
+            <label for="reg-apellido">Apellido</label>
+            <input
+              type="text"
+              id="reg-apellido"
+              name="apellido"
+              placeholder="Apellido"
+              autocomplete="family-name"
+              minlength="2"
+              maxlength="50"
+              required
+            />
+          </div>
+        </div>
+        <div class="field">
+          <label for="reg-email">Correo electrónico</label>
+          <input
+            type="email"
+            id="reg-email"
+            name="email"
+            placeholder="Correo electrónico"
+            autocomplete="email"
+            required
+          />
+        </div>
+        <div class="field">
+          <label for="reg-password">Contraseña</label>
+          <input
+            type="password"
+            id="reg-password"
+            name="password"
+            placeholder="Contraseña (mín. 6)"
+            autocomplete="new-password"
+            minlength="6"
+            maxlength="100"
+            required
+          />
+        </div>
+        <div class="field">
+          <label for="reg-confirm">Confirmar contraseña</label>
+          <input
+            type="password"
+            id="reg-confirm"
+            name="confirm_password"
+            placeholder="Confirmar contraseña"
+            autocomplete="new-password"
+            minlength="6"
+            maxlength="100"
+            required
+          />
+        </div>
+        <button type="submit" class="btn-primary">Registrarse</button>
+      </form>
+    </div>
   </section>
 
   <!-- VISTA 2: POST-LOGIN -->
-  <section id="vista-principal" hidden>
-    <header>
-      <span id="saludo-usuario"></span>
-      <button id="btn-logout" type="button">Cerrar sesión</button>
+  <section id="vista-principal" class="dashboard" hidden>
+    <header class="topbar">
+      <span id="saludo-usuario" class="user-badge"></span>
+      <button id="btn-logout" class="btn-logout" type="button">Cerrar sesión</button>
     </header>
-    <hr />
-    <div id="contenedor-api">
-      <p>Sesión iniciada correctamente. Aquí se cargará la API externa.</p>
+
+    <div class="api-panel">
+      <div class="api-header">
+        <h2>Pokédex</h2>
+        <div class="search-box">
+          <input
+            type="search"
+            id="buscador-pokemon"
+            placeholder="Buscar por nombre o ID (ej. pikachu, 25)"
+            aria-label="Buscar Pokémon por nombre o ID"
+          />
+          <button id="btn-recargar" class="btn-secondary" type="button">
+            Recargar
+          </button>
+        </div>
+      </div>
+      <div id="contenedor-api" class="poke-grid" aria-live="polite"></div>
     </div>
   </section>
 
@@ -50,15 +167,163 @@
       obtenerSesion,
       cerrarSesion,
     } from "./js/auth.js";
+    import {
+      obtenerListaInicial,
+      buscarPokemonEnTiempoReal,
+    } from "./js/api.js";
 
     const vistaAuth = document.getElementById("vista-auth");
     const vistaPrincipal = document.getElementById("vista-principal");
     const mensajeEstado = document.getElementById("mensaje-estado");
     const saludoUsuario = document.getElementById("saludo-usuario");
+    const formLogin = document.getElementById("form-login");
+    const formRegister = document.getElementById("form-register");
+    const tabLogin = document.getElementById("tab-login");
+    const tabRegister = document.getElementById("tab-register");
+    const buscador = document.getElementById("buscador-pokemon");
+    const btnRecargar = document.getElementById("btn-recargar");
+    const contenedorApi = document.getElementById("contenedor-api");
 
-    function mostrarMensaje(texto, esError = false) {
+    const DEBOUNCE_MS = 300;
+    const LIMITE_INICIAL = 20;
+
+    let debounceId = null;
+    let secuenciaBusqueda = 0;
+
+    function mostrarMensaje(texto, tipo = "info") {
+      if (!texto) {
+        mensajeEstado.textContent = "";
+        mensajeEstado.hidden = true;
+        return;
+      }
       mensajeEstado.textContent = texto;
-      mensajeEstado.style.color = esError ? "crimson" : "green";
+      mensajeEstado.className = `alerta ${tipo}`;
+      mensajeEstado.hidden = false;
+    }
+
+    function cambiarPestana(vista) {
+      const esLogin = vista === "login";
+      formLogin.hidden = !esLogin;
+      formRegister.hidden = esLogin;
+      tabLogin.classList.toggle("active", esLogin);
+      tabRegister.classList.toggle("active", !esLogin);
+      tabLogin.setAttribute("aria-selected", String(esLogin));
+      tabRegister.setAttribute("aria-selected", String(!esLogin));
+      mostrarMensaje("");
+    }
+
+    function mostrarEstadoContenedor(texto, tipo = "info") {
+      contenedorApi.replaceChildren();
+      const aviso = document.createElement("p");
+      aviso.className = `alerta ${tipo}`;
+      aviso.style.gridColumn = "1 / -1";
+      aviso.textContent = texto;
+      contenedorApi.appendChild(aviso);
+    }
+
+    function crearTarjeta(pokemon) {
+      const tarjeta = document.createElement("article");
+      tarjeta.className = "poke-card";
+
+      const id = document.createElement("span");
+      id.className = "poke-id";
+      id.textContent = `#${String(pokemon.id).padStart(3, "0")}`;
+      tarjeta.appendChild(id);
+
+      if (pokemon.imagen) {
+        const imagen = document.createElement("img");
+        imagen.src = pokemon.imagen;
+        imagen.alt = `Imagen de ${pokemon.nombre}`;
+        imagen.loading = "lazy";
+        imagen.width = 110;
+        imagen.height = 110;
+        tarjeta.appendChild(imagen);
+      }
+
+      const nombre = document.createElement("h3");
+      nombre.className = "poke-name";
+      nombre.textContent = pokemon.nombre;
+
+      const tipos = document.createElement("div");
+      tipos.className = "poke-types";
+      pokemon.tipos.forEach((tipo) => {
+        const insignia = document.createElement("span");
+        insignia.className = "type-badge";
+        insignia.textContent = tipo;
+        tipos.appendChild(insignia);
+      });
+
+      const stats = document.createElement("div");
+      stats.className = "poke-stats";
+      pokemon.stats.forEach((stat) => {
+        const fila = document.createElement("div");
+
+        const etiqueta = document.createElement("div");
+        etiqueta.className = "stat-row";
+        const nombreStat = document.createElement("span");
+        nombreStat.textContent = stat.nombre;
+        const valorStat = document.createElement("span");
+        valorStat.textContent = stat.valor;
+        etiqueta.append(nombreStat, valorStat);
+
+        const barra = document.createElement("div");
+        barra.className = "stat-bar";
+        const relleno = document.createElement("div");
+        relleno.className = "stat-fill";
+        relleno.style.width = `${Math.min(100, Math.round((stat.valor / 200) * 100))}%`;
+        barra.appendChild(relleno);
+
+        fila.append(etiqueta, barra);
+        stats.appendChild(fila);
+      });
+
+      tarjeta.append(nombre, tipos, stats);
+      return tarjeta;
+    }
+
+    function renderizarPokemon(lista) {
+      contenedorApi.replaceChildren();
+      if (lista.length === 0) {
+        mostrarEstadoContenedor("No hay Pokémon para mostrar.", "info");
+        return;
+      }
+      lista.forEach((pokemon) => contenedorApi.appendChild(crearTarjeta(pokemon)));
+    }
+
+    async function cargarPokemonInicial() {
+      const secuencia = ++secuenciaBusqueda;
+      buscador.disabled = true;
+      btnRecargar.disabled = true;
+      mostrarEstadoContenedor("Cargando Pokémon...", "info");
+      try {
+        const lista = await obtenerListaInicial(LIMITE_INICIAL);
+        if (secuencia !== secuenciaBusqueda) return;
+        renderizarPokemon(lista);
+      } catch (error) {
+        if (secuencia !== secuenciaBusqueda) return;
+        mostrarEstadoContenedor(error.message, "error");
+      } finally {
+        if (secuencia === secuenciaBusqueda) {
+          buscador.disabled = false;
+          btnRecargar.disabled = false;
+        }
+      }
+    }
+
+    async function ejecutarBusqueda(termino) {
+      const secuencia = ++secuenciaBusqueda;
+      buscador.disabled = true;
+      mostrarEstadoContenedor(`Buscando "${termino}"...`, "info");
+      try {
+        const lista = await buscarPokemonEnTiempoReal(termino);
+        if (secuencia !== secuenciaBusqueda) return;
+        renderizarPokemon(lista);
+      } catch (error) {
+        if (secuencia !== secuenciaBusqueda) return;
+        mostrarEstadoContenedor(error.message, "error");
+      } finally {
+        if (secuencia === secuenciaBusqueda) buscador.disabled = false;
+      }
     }
 
     function actualizarVista() {
@@ -67,51 +332,98 @@
         vistaAuth.hidden = true;
         vistaPrincipal.hidden = false;
         saludoUsuario.textContent = `Bienvenido, ${usuario.nombre} ${usuario.apellido} (${usuario.email})`;
+        cargarPokemonInicial();
       } else {
         vistaAuth.hidden = false;
         vistaPrincipal.hidden = true;
+        saludoUsuario.textContent = "";
+        buscador.value = "";
+        contenedorApi.replaceChildren();
       }
     }
 
-    document.getElementById("form-register").addEventListener("submit", async (e) => {
+    function alternarCargaBoton(boton, cargando, textoCarga) {
+      if (!boton.dataset.textoOriginal) {
+        boton.dataset.textoOriginal = boton.textContent;
+      }
+      boton.disabled = cargando;
+      boton.textContent = cargando ? textoCarga : boton.dataset.textoOriginal;
+    }
+
+    tabLogin.addEventListener("click", () => cambiarPestana("login"));
+    tabRegister.addEventListener("click", () => cambiarPestana("register"));
+
+    formRegister.addEventListener("submit", async (e) => {
       e.preventDefault();
-      mostrarMensaje("Registrando...");
+      const boton = formRegister.querySelector('button[type="submit"]');
+      alternarCargaBoton(boton, true, "Registrando...");
+      mostrarMensaje("Registrando usuario...", "info");
       try {
+        const email = document.getElementById("reg-email").value.trim();
         await registrarUsuario({
           nombre: document.getElementById("reg-nombre").value,
           apellido: document.getElementById("reg-apellido").value,
-          email: document.getElementById("reg-email").value,
+          email,
           password: document.getElementById("reg-password").value,
           confirm_password: document.getElementById("reg-confirm").value,
         });
-        mostrarMensaje("Registro exitoso. Ahora puedes iniciar sesión.");
-        e.target.reset();
+        formRegister.reset();
+        cambiarPestana("login");
+        document.getElementById("login-email").value = email;
+        mostrarMensaje("Registro exitoso. Ahora puedes iniciar sesión.", "success");
       } catch (error) {
-        mostrarMensaje(error.message, true);
+        mostrarMensaje(error.message, "error");
+      } finally {
+        alternarCargaBoton(boton, false, "");
       }
     });
 
-    document.getElementById("form-login").addEventListener("submit", async (e) => {
+    formLogin.addEventListener("submit", async (e) => {
       e.preventDefault();
-      mostrarMensaje("Verificando credenciales...");
+      const boton = formLogin.querySelector('button[type="submit"]');
+      alternarCargaBoton(boton, true, "Verificando...");
+      mostrarMensaje("Verificando credenciales...", "info");
       try {
         await iniciarSesion({
           email: document.getElementById("login-email").value,
           password: document.getElementById("login-password").value,
         });
+        formLogin.reset();
         mostrarMensaje("");
-        e.target.reset();
         actualizarVista();
       } catch (error) {
-        mostrarMensaje(error.message, true);
+        mostrarMensaje(error.message, "error");
+      } finally {
+        alternarCargaBoton(boton, false, "");
       }
     });
 
     document.getElementById("btn-logout").addEventListener("click", () => {
       cerrarSesion();
       actualizarVista();
+      cambiarPestana("login");
+      mostrarMensaje("Sesión cerrada correctamente.", "info");
     });
 
+    buscador.addEventListener("input", () => {
+      const termino = buscador.value;
+      clearTimeout(debounceId);
+      debounceId = setTimeout(() => {
+        if (!termino.trim()) {
+          cargarPokemonInicial();
+        } else {
+          ejecutarBusqueda(termino);
+        }
+      }, DEBOUNCE_MS);
+    });
+
+    btnRecargar.addEventListener("click", () => {
+      clearTimeout(debounceId);
+      buscador.value = "";
+      cargarPokemonInicial();
+    });
+
+    cambiarPestana("login");
     actualizarVista();
   </script>
 </body>
