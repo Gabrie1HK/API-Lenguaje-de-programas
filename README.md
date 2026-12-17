@@ -10,6 +10,9 @@ API de autenticación con FastAPI y una interfaz web inspirada en la Pokédex, q
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)
+
+**[Ver la aplicación en línea](https://api-lenguaje-de-programas.vercel.app/app/)**
 
 <img src="docs/images/pokedex.png" alt="Vista principal de la Pokédex" width="850">
 
@@ -20,6 +23,7 @@ API de autenticación con FastAPI y una interfaz web inspirada en la Pokédex, q
 - [Capturas](#capturas)
 - [Características](#características)
 - [Instalación y ejecución](#instalación-y-ejecución)
+- [Despliegue en Vercel](#despliegue-en-vercel)
 - [Estructura del proyecto](#estructura-del-proyecto)
 - [API de autenticación](#api-de-autenticación)
 - [Verificación de requerimientos](#verificación-de-requerimientos)
@@ -90,10 +94,30 @@ uvicorn main:app --reload
 > [!NOTE]
 > Los usuarios se guardan en memoria, así que se borran al reiniciar el servidor.
 
+## Despliegue en Vercel
+
+La aplicación está publicada en Vercel.
+
+| Recurso | Dirección |
+| --- | --- |
+| Aplicación web | https://api-lenguaje-de-programas.vercel.app/app/ |
+| Documentación interactiva | https://api-lenguaje-de-programas.vercel.app/docs |
+| Comprobación de la API | https://api-lenguaje-de-programas.vercel.app/ |
+
+Para el despliegue se usan dos archivos en la raíz:
+
+- `app.py`: punto de entrada que Vercel detecta; importa la app de `backend/main.py`.
+- `requirements.txt`: copia de `backend/requirements.txt`. Si cambia el original, hay que actualizar esta copia.
+
+> [!NOTE]
+> Los usuarios se guardan en la memoria del servidor. En Vercel una cuenta puede desaparecer en cualquier momento, porque las instancias se reinician o se crean otras nuevas. La ejecución local conserva las cuentas mientras el servidor siga encendido.
+
 ## Estructura del proyecto
 
 ```
 ├── iniciar.bat          # arranque en Windows
+├── app.py               # punto de entrada para Vercel
+├── requirements.txt     # dependencias para Vercel
 ├── backend/
 │   ├── main.py          # app FastAPI, CORS, errores 422 y frontend
 │   ├── models.py        # esquemas Pydantic
