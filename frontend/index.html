@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#DC0A2D" />
+  <title>Pokédex de Kanto</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- Script clásico: sí se ejecuta con doble clic y explica cómo abrir la app -->
+  <script>
+    if (location.protocol === "file:") {
+      document.body.insertAdjacentHTML("afterbegin",
+        '<p class="aviso-archivo" role="alert">Así no funciona: el navegador bloquea el código al abrir el archivo directamente. Ejecuta <b>iniciar.bat</b> y entra en <a href="http://127.0.0.1:8000/app/">http://127.0.0.1:8000/app/</a></p>');
+    }
+  </script>
+  <!-- Fondo animado (se construye desde js/effects.js) y lienzo de partículas -->
+  <div id="escena" aria-hidden="true"></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+  <!-- ============ VISTA 1: AUTENTICACIÓN ============ -->
+  <section id="vista-auth" class="auth-wrapper">
+    <div class="dex" id="dex" data-estado="reposo" data-activa="login">
+      <div class="dex-cuerpo">
+        <!-- Parte superior de la Pokédex: lente + luces -->
+        <div class="dex-top">
+          <div class="lente" aria-hidden="true"><i></i></div>
+          <div class="luces" aria-hidden="true">
+            <span class="luz r"></span><span class="luz y"></span><span class="luz g"></span>
+          </div>
+          <span class="dex-sello" aria-hidden="true">KANTO</span>
+        </div>
+
+        <!-- "Pantalla" con los formularios -->
+        <div class="dex-pantalla">
+          <h1 class="auth-title">Pokédex de Kanto</h1>
+          <p class="auth-sub">Identifícate, entrenador</p>
+
+          <div class="tabs" role="tablist" aria-label="Seleccionar formulario" data-activa="login">
+            <span class="tab-indicador" aria-hidden="true"></span>
+            <button type="button" id="tab-login" class="tab-btn active" role="tab"
+              aria-selected="true" aria-controls="form-login">Iniciar sesión</button>
+            <button type="button" id="tab-register" class="tab-btn" role="tab"
+              aria-selected="false" aria-controls="form-register">Registrarse</button>
+          </div>
+
+          <p id="mensaje-estado" class="alerta info" role="alert" hidden></p>
+
+          <!-- Inicio de sesión -->
+          <form id="form-login" class="form-stack" role="tabpanel">
+            <div class="field">
+              <label for="login-email">Correo electrónico</label>
+              <input type="email" id="login-email" name="email" placeholder="ash@kanto.com"
+                autocomplete="email" required />
+            </div>
+            <div class="field">
+              <label for="login-password">Contraseña</label>
+              <div class="pw-wrap">
+                <input type="password" id="login-password" name="password" placeholder="Tu contraseña"
+                  autocomplete="current-password" required />
+                <button type="button" class="pw-toggle" aria-label="Mostrar contraseña" aria-pressed="false">Ver</button>
+              </div>
+            </div>
+            <button type="submit" class="btn-primary">Entrar</button>
+          </form>
+
+          <!-- Registro -->
+          <form id="form-register" class="form-stack" role="tabpanel" hidden>
+            <div class="form-row">
+              <div class="field">
+                <label for="reg-nombre">Nombre</label>
+                <input type="text" id="reg-nombre" name="nombre" placeholder="Ash"
+                  autocomplete="given-name" minlength="2" maxlength="50" required />
+              </div>
+              <div class="field">
+                <label for="reg-apellido">Apellido</label>
+                <input type="text" id="reg-apellido" name="apellido" placeholder="Ketchum"
+                  autocomplete="family-name" minlength="2" maxlength="50" required />
+              </div>
+            </div>
+            <div class="field">
+              <label for="reg-email">Correo electrónico</label>
+              <input type="email" id="reg-email" name="email" placeholder="ash@kanto.com"
+                autocomplete="email" required />
+            </div>
+            <div class="field">
+              <label for="reg-password">Contraseña</label>
+              <div class="pw-wrap">
+                <input type="password" id="reg-password" name="password" placeholder="6 o más"
+                  autocomplete="new-password" minlength="6" maxlength="100" required />
+                <button type="button" class="pw-toggle" aria-label="Mostrar contraseña" aria-pressed="false">Ver</button>
+              </div>
+              <!-- Barra de "PS" que mide la fuerza de la contraseña -->
+              <div class="hp" aria-live="polite">
+                <span class="hp-etq">FUERZA</span>
+                <div class="hp-barra"><div class="hp-relleno" id="reg-fuerza" data-nivel="0"></div></div>
+                <span class="hp-texto" id="reg-fuerza-texto"></span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="reg-confirm">Confirmar contraseña</label>
+              <div class="pw-wrap">
+                <input type="password" id="reg-confirm" name="confirm_password" placeholder="Repítela"
+                  autocomplete="new-password" minlength="6" maxlength="100" required />
+                <button type="button" class="pw-toggle" aria-label="Mostrar contraseña" aria-pressed="false">Ver</button>
+              </div>
+              <p class="coincide" id="reg-coincide" aria-live="polite"></p>
+            </div>
+            <button type="submit" class="btn-primary">Registrarse</button>
+          </form>
+        </div>
+
+        <!-- Parte inferior decorativa -->
+        <div class="dex-pie" aria-hidden="true">
+          <span class="altavoz"><i></i><i></i><i></i><i></i></span>
+          <span class="dex-cruz"></span>
+          <span class="dex-botones"><b></b><b></b></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ VISTA 2: POST-LOGIN ============ -->
+  <section id="vista-principal" class="dashboard" hidden>
+    <header class="topbar">
+      <div class="marca">
+        <div class="lente lente-mini" aria-hidden="true"><i></i></div>
+        <span class="marca-texto">POKÉDEX<small>KANTO</small></span>
+      </div>
+
+      <div class="user-badge" id="tarjeta-usuario">
+        <span class="avatar" id="avatar-usuario" aria-hidden="true"></span>
+        <span class="user-datos">
+          <small>Entrenador</small>
+          <strong id="saludo-usuario"></strong>
+          <em id="email-usuario"></em>
+        </span>
+      </div>
+
+      <button id="btn-logout" class="btn-logout" type="button">Cerrar sesión</button>
+    </header>
+
+    <main class="api-panel">
+      <div class="api-header">
+        <div class="api-titulo">
+          <h2>Pokédex de Kanto</h2>
+          <span class="contador" id="contador-resultados" aria-live="polite"></span>
+        </div>
+        <div class="search-box">
+          <label class="buscador">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>
+            <input type="search" id="buscador-pokemon"
+              placeholder="Nombre o número"
+              aria-label="Buscar Pokémon por nombre o ID" />
+          </label>
+          <button id="btn-recargar" class="btn-secondary" type="button">
+            <span class="ico-bola" aria-hidden="true"></span>Recargar
+          </button>
+          <button id="btn-salvaje" class="btn-salvaje" type="button">
+            <span class="ico-hierba" aria-hidden="true"></span>¡Pokémon salvaje!
+          </button>
+        </div>
+      </div>
+
+      <!-- Contenedor de resultados de la API externa (PokéAPI) -->
+      <div id="contenedor-api" class="poke-grid" aria-live="polite"></div>
+    </main>
+  </section>
+
+  <!-- Ficha de detalle de un Pokémon -->
+  <div id="modal-pokemon" class="modal" hidden>
+    <div class="modal-fondo" data-cerrar></div>
+    <div class="modal-tarjeta" role="dialog" aria-modal="true" aria-labelledby="modal-nombre">
+      <button type="button" class="modal-cerrar" data-cerrar aria-label="Cerrar">×</button>
+      <div class="modal-arte" id="modal-arte"></div>
+      <div class="modal-info">
+        <p class="modal-num" id="modal-num"></p>
+        <h3 id="modal-nombre"></h3>
+        <div class="poke-types" id="modal-tipos"></div>
+        <dl class="modal-medidas">
+          <div><dt>Altura</dt><dd id="modal-altura"></dd></div>
+          <div><dt>Peso</dt><dd id="modal-peso"></dd></div>
+        </dl>
+        <div class="modal-stats" id="modal-stats"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Botón de ayuda: repite el tutorial de la vista actual -->
+  <button id="btn-ayuda" class="btn-ayuda" type="button" aria-label="Ver tutorial" title="Ver tutorial">?</button>
+
+  <!-- Pokéball con física: se arrastra y se lanza -->
+  <div id="pokeball-toy" class="pokeball-toy" title="¡Arrástrame y lánzame!"></div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

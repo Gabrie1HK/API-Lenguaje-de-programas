@@ -1,0 +1,739 @@
+/* =====================================================================
+   POKÉDEX DE KANTO — estilos
+   Paleta tomada del kit "Pokédex Community": rojo identidad #DC0A2D,
+   tinta #1D1D1D, gris #EFEFEF y los colores oficiales de cada tipo.
+   Se añaden verdes de Bosque Verde y azules de Pueblo Paleta.
+   Tipografías: Poppins (kit) + Press Start 2P (toque retro de los juegos).
+   ===================================================================== */
+
+/* ---------- Fuentes locales (no dependen de internet) ---------- */
+@font-face { font-family: "Poppins"; font-weight: 400; font-display: swap;
+  src: url("../assets/fonts/poppins-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 500; font-display: swap;
+  src: url("../assets/fonts/poppins-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 600; font-display: swap;
+  src: url("../assets/fonts/poppins-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 700; font-display: swap;
+  src: url("../assets/fonts/poppins-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Press Start 2P"; font-weight: 400; font-display: swap;
+  src: url("../assets/fonts/press-start-2p-latin-400-normal.woff2") format("woff2"); }
+
+/* ---------- Variables ---------- */
+:root {
+  --red: #DC0A2D;
+  --red-light: #FF3B5C;
+  --red-dark: #A30820;
+  --red-edge: #7d0618;
+  --ink: #1D1D1D;
+  --gray: #666666;
+  --paper: #EFEFEF;
+  --cream: #FFF8DC;
+  --sun: #FFCB05;
+  --lens: #3AA8FF;
+  --grass: #74CB48;
+  --grass-dark: #3E9B3F;
+  --forest: #2E7D4F;
+  --sky-top: #5BB8F0;
+  --font-ui: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-px: "Press Start 2P", "Courier New", monospace;
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100svh;
+  font-family: var(--font-ui);
+  color: var(--ink);
+  background: #8ED3F7;
+  overflow-x: hidden;
+}
+body.modal-abierto { overflow: hidden; }
+button { font-family: inherit; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* =====================================================================
+   ESCENA DE FONDO
+   ===================================================================== */
+#escena {
+  position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+  background: linear-gradient(to bottom, var(--sky-top) 0%, #8ED3F7 42%, #CDEFFF 74%, #EAF9E0 100%);
+}
+#fx { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+
+/* Cada capa se desplaza según el mouse (--mx/--my) con distinta profundidad (--prof) */
+.capa {
+  position: absolute; inset: 0 -90px;
+  transform: translate3d(calc(var(--mx, 0) * var(--prof, 0) * 1px), calc(var(--my, 0) * var(--prof, 0) * .35px), 0);
+  will-change: transform;
+}
+.sol {
+  position: absolute; top: 7%; right: 14%; width: 130px; height: 130px; border-radius: 50%;
+  background: radial-gradient(circle, #FFFBC8 0 22%, #FFE066 42%, rgba(255, 224, 102, 0) 70%);
+  animation: sol 5s ease-in-out infinite alternate;
+}
+@keyframes sol { to { transform: scale(1.14); opacity: .85; } }
+
+.nube {
+  position: absolute; left: 0; background: #fff; border-radius: 100px; opacity: .93;
+  animation: deriva linear infinite;
+}
+.nube::before, .nube::after { content: ""; position: absolute; background: #fff; border-radius: 50%; }
+.nube::before { width: 45%; height: 170%; left: 14%; top: -85%; }
+.nube::after  { width: 32%; height: 130%; left: 52%; top: -55%; }
+.n1 { width: 170px; height: 44px; top: 10%; animation-duration: 95s; animation-delay: -20s; }
+.n2 { width: 120px; height: 32px; top: 22%; animation-duration: 120s; animation-delay: -75s; opacity: .8; }
+.n3 { width: 210px; height: 52px; top: 5%;  animation-duration: 140s; animation-delay: -110s; }
+.n4 { width: 100px; height: 28px; top: 30%; animation-duration: 105s; animation-delay: -40s; opacity: .7; }
+.n5 { width: 150px; height: 38px; top: 16%; animation-duration: 160s; animation-delay: -130s; opacity: .85; }
+@keyframes deriva {
+  from { transform: translateX(-320px); }
+  to   { transform: translateX(calc(100vw + 320px)); }
+}
+
+.colinas { position: absolute; left: 0; width: 100%; display: block; }
+.colinas.lejos { bottom: 14vh; height: 40vh; }
+.colinas.cerca { bottom: 0; height: 30vh; }
+
+.bosque { position: absolute; left: 0; right: 0; background-repeat: repeat-x; background-position: left bottom; }
+.bosque.b1 { bottom: 20vh; height: 17vh; background-size: auto 100%; opacity: .9; }
+.bosque.b2 { bottom: 9vh;  height: 26vh; background-size: auto 100%; }
+
+.suelo {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 13vh;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .05) 0 60px, rgba(0, 0, 0, .05) 60px 120px),
+    linear-gradient(#4FAE4A, #3E9B3F 55%, #2F8236);
+}
+.hierbas { position: absolute; left: 0; right: 0; bottom: 0; height: 90px; }
+.hierba {
+  position: absolute; bottom: -6px; background-size: 100% 100%; background-repeat: no-repeat;
+  transform-origin: 50% 100%;
+  animation: mecer var(--dur, 3s) ease-in-out var(--ret, 0s) infinite alternate;
+}
+@keyframes mecer {
+  from { transform: rotate(-5deg) skewX(-3deg); }
+  to   { transform: rotate(5deg) skewX(3deg); }
+}
+
+/* =====================================================================
+   ANIMACIONES COMUNES
+   ===================================================================== */
+@keyframes parpadeo { 50% { opacity: .25; } }
+@keyframes giro { to { transform: rotate(360deg); } }
+@keyframes pop-alerta { from { opacity: 0; transform: translateY(-8px) scale(.94); } }
+@keyframes entra-form { from { opacity: 0; transform: translateX(16px); } }
+
+/* =====================================================================
+   VISTA 1: AUTENTICACIÓN — la Pokédex como dispositivo
+   ===================================================================== */
+.auth-wrapper {
+  position: relative; z-index: 2; min-height: 100svh;
+  display: grid; place-items: center; padding: 28px 16px 130px;
+}
+.dex {
+  width: min(100%, 460px);
+  animation: entra-dex .9s var(--spring) both, flota 6s ease-in-out .9s infinite;
+}
+@keyframes entra-dex {
+  from { opacity: 0; transform: translateY(-80px) rotate(-5deg) scale(.85); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes flota { 50% { translate: 0 -7px; } }
+/* Al acercar el mouse o escribir, la Pokédex se queda quieta (más fácil de usar) */
+.dex:hover, .dex:focus-within { animation-play-state: running, paused; }
+
+.dex-cuerpo {
+  position: relative;
+  background: linear-gradient(160deg, var(--red-light) 0%, var(--red) 40%, var(--red-dark) 100%);
+  border: 4px solid var(--red-edge);
+  border-radius: 28px 28px 24px 24px;
+  box-shadow:
+    inset 0 4px 0 rgba(255, 255, 255, .38),
+    inset 0 -10px 0 rgba(0, 0, 0, .18),
+    0 36px 50px -10px rgba(0, 0, 0, .45);
+}
+.dex.sacude .dex-cuerpo { animation: sacude .5s; }
+@keyframes sacude {
+  0%, 100% { transform: none; }
+  15% { transform: translateX(-14px) rotate(-1.4deg); }
+  35% { transform: translateX(12px) rotate(1.2deg); }
+  55% { transform: translateX(-8px) rotate(-.8deg); }
+  75% { transform: translateX(5px); }
+}
+
+.dex-top { display: flex; align-items: center; gap: 16px; padding: 16px 22px 14px; border-bottom: 4px solid var(--red-edge); }
+
+/* Lente azul de la Pokédex (también se usa en la barra superior) */
+.lente {
+  position: relative; flex: none; width: 64px; height: 64px; border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #fff 0 7%, #c6e9ff 8% 20%, var(--lens) 46%, #1366b8 100%);
+  border: 5px solid #fff;
+  box-shadow: 0 0 0 4px var(--red-edge), 0 0 20px 5px rgba(58, 168, 255, .7), inset 0 -7px 12px rgba(0, 0, 0, .35);
+  animation: lente 2.6s ease-in-out infinite;
+  transition: filter .3s;
+}
+.lente i {
+  position: absolute; top: 12%; left: 16%; width: 34%; height: 22%; border-radius: 50%;
+  background: rgba(255, 255, 255, .8); transform: rotate(-30deg);
+}
+@keyframes lente { 50% { box-shadow: 0 0 0 4px var(--red-edge), 0 0 32px 12px rgba(58, 168, 255, .85), inset 0 -7px 12px rgba(0, 0, 0, .35); } }
+
+.luces { display: flex; gap: 8px; align-self: flex-start; margin-top: 4px; }
+.luz {
+  width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--red-edge);
+  transition: background .2s, box-shadow .2s;
+}
+.luz.r { background: #b82e3f; }
+.luz.y { background: #c9a227; }
+.luz.g { background: #2f9a4a; animation: parpadeo 3.2s infinite; }
+.dex-sello { margin-left: auto; font: 400 .7rem var(--font-px); color: #fff; text-shadow: 2px 2px 0 var(--red-dark); letter-spacing: .08em; }
+
+/* Estados: carga (amarillo parpadea), error (rojo + lente roja), éxito (verde) */
+.dex[data-estado="carga"] .luz.y { background: #ffe066; box-shadow: 0 0 12px #ffd23f; animation: parpadeo .35s steps(2) infinite; }
+.dex[data-estado="carga"] .lente { animation-duration: .6s; }
+.dex[data-estado="error"] .luz.r { background: #ff3030; box-shadow: 0 0 14px #ff0000; animation: parpadeo .22s steps(2) 6; }
+.dex[data-estado="error"] .lente { filter: hue-rotate(160deg) saturate(1.5); }
+.dex[data-estado="exito"] .luz.g { background: #39ff6a; box-shadow: 0 0 14px #22ee55; animation: none; }
+.dex[data-foco="1"] .lente { box-shadow: 0 0 0 4px var(--red-edge), 0 0 38px 14px rgba(58, 168, 255, .95), inset 0 -7px 12px rgba(0, 0, 0, .35); }
+
+/* "Pantalla" */
+.dex-pantalla {
+  margin: 18px 18px 8px; padding: 18px 18px 22px; background: var(--cream);
+  border: 4px solid #333; border-radius: 16px;
+  box-shadow: inset 0 0 0 3px #fff, inset 0 8px 16px rgba(0, 0, 0, .15);
+}
+.auth-title { margin: 0; font: 400 1.05rem/1.4 var(--font-px); text-align: center; color: var(--ink); }
+.auth-sub { margin: 6px 0 0; text-align: center; font: 500 .85rem var(--font-ui); color: var(--gray); }
+
+/* Pestañas con indicador deslizante */
+.tabs {
+  position: relative; display: grid; grid-template-columns: 1fr 1fr; margin: 16px 0 14px; padding: 4px;
+  background: #ECE4BE; border: 3px solid var(--ink); border-radius: 14px;
+}
+.tab-indicador {
+  position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 10px;
+  background: linear-gradient(var(--red-light), var(--red)); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .4), 0 2px 0 var(--ink);
+  transition: transform .5s var(--spring);
+}
+.tabs[data-activa="register"] .tab-indicador { transform: translateX(100%); }
+.tab-btn {
+  position: relative; z-index: 1; padding: 10px 6px; border: 0; background: none; cursor: pointer;
+  font: 700 .88rem var(--font-ui); color: var(--ink); transition: color .25s, transform .15s;
+}
+.tab-btn.active { color: #fff; }
+.tab-btn:not(.active):hover { transform: translateY(-1px); }
+.tab-btn:focus-visible, .btn-primary:focus-visible, .pw-toggle:focus-visible { outline: 3px solid var(--lens); outline-offset: 2px; }
+
+/* Mensajes (estilo cuadro de diálogo) */
+.alerta {
+  position: relative; margin: 0 0 14px; padding: 10px 14px 10px 42px; background: #fff;
+  border: 3px solid var(--ink); border-radius: 12px; font: 600 .85rem/1.4 var(--font-ui);
+  animation: pop-alerta .45s var(--spring);
+}
+.alerta::before {
+  content: ""; position: absolute; left: 13px; top: 50%; width: 16px; height: 16px; margin-top: -8px;
+  border-radius: 50%; border: 3px solid var(--ink); background: var(--c, #3AA8FF);
+}
+.alerta.info    { --c: #3AA8FF; background: #EAF6FF; }
+.alerta.success { --c: #39C95F; background: #E8FFEE; }
+.alerta.error   { --c: #FF3B4E; background: #FFECEE; }
+.aviso-grid { grid-column: 1 / -1; margin: 0; }
+
+/* Formularios */
+.form-stack { display: grid; gap: 14px; animation: entra-form .4s var(--spring); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field { display: grid; gap: 6px; min-width: 0; }
+.field label { font: 600 .72rem var(--font-ui); text-transform: uppercase; letter-spacing: .07em; color: #4a4a4a; }
+.field input {
+  width: 100%; padding: 11px 14px; border: 3px solid var(--ink); border-radius: 12px; background: #fff;
+  font: 500 .95rem var(--font-ui); color: var(--ink);
+  transition: box-shadow .2s, transform .2s, border-color .2s;
+}
+.field input::placeholder { color: #a5a5a5; }
+.field input:focus {
+  outline: none; border-color: var(--lens); transform: translateY(-2px);
+  box-shadow: 0 0 0 4px rgba(58, 168, 255, .3), 0 4px 0 var(--lens);
+}
+.pw-wrap { position: relative; }
+.pw-wrap input { padding-right: 72px; }
+.pw-toggle {
+  position: absolute; right: 7px; top: 50%; translate: 0 -50%; padding: 5px 9px; cursor: pointer;
+  border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); font: 600 .68rem var(--font-ui);
+  transition: background .15s, transform .15s;
+}
+.pw-toggle:hover { background: #fff; transform: scale(1.06); }
+
+/* Barra de "PS" = fuerza de la contraseña */
+.hp { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+.hp-etq { padding: 3px 5px; border-radius: 4px; background: var(--ink); color: var(--sun); font: 400 .5rem var(--font-px); }
+.hp-barra { flex: 1; height: 12px; border: 3px solid var(--ink); border-radius: 8px; background: #fff; overflow: hidden; }
+.hp-relleno { height: 100%; width: 0; background: #e64545; transition: width .5s var(--spring), background .3s; }
+.hp-relleno[data-nivel="1"] { width: 25%; background: #E64545; }
+.hp-relleno[data-nivel="2"] { width: 50%; background: #F5A623; }
+.hp-relleno[data-nivel="3"] { width: 75%; background: #9AD13A; }
+.hp-relleno[data-nivel="4"] { width: 100%; background: #3EC65A; }
+.hp-texto { min-width: 56px; text-align: right; font: 600 .72rem var(--font-ui); }
+.coincide { margin: 0; min-height: 1.1em; font: 600 .75rem var(--font-ui); }
+.coincide.ok { color: #1f8a3c; }
+.coincide.mal { color: var(--red-dark); }
+
+/* Botón principal (estilo Pokéball) */
+.btn-primary {
+  position: relative; overflow: hidden; margin-top: 4px; padding: 13px 16px; cursor: pointer;
+  border: 3px solid var(--ink); border-radius: 14px; color: #fff; font: 700 1rem var(--font-ui);
+  background: linear-gradient(var(--red-light), var(--red) 60%, var(--red-dark)); text-shadow: 0 2px 0 rgba(0, 0, 0, .25);
+  box-shadow: 0 5px 0 var(--ink); transition: transform .12s, box-shadow .12s;
+}
+.btn-primary::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .45), transparent); transform: skewX(-20deg);
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 7px 0 var(--ink); }
+.btn-primary:hover::after { left: 130%; transition: left .6s; }
+.btn-primary:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+.btn-primary:disabled { cursor: progress; filter: saturate(.8); transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+.btn-primary:disabled::before {
+  content: ""; display: inline-block; width: 1.05em; height: 1.05em; margin-right: .55em; vertical-align: -.17em;
+  border: 2px solid var(--ink); border-radius: 50%;
+  background: linear-gradient(#fff 0 42%, var(--ink) 42% 58%, #fff 58%); animation: giro .7s linear infinite;
+}
+
+/* Parte inferior decorativa */
+.dex-pie { display: flex; align-items: center; justify-content: space-between; padding: 6px 28px 20px; }
+.altavoz { display: flex; gap: 6px; }
+.altavoz i { width: 6px; height: 28px; border-radius: 4px; background: var(--red-edge); box-shadow: inset 0 2px 0 rgba(0, 0, 0, .3); }
+.dex-cruz {
+  width: 46px; height: 46px; border-radius: 8px;
+  background: linear-gradient(var(--ink), var(--ink)) center / 100% 32% no-repeat, linear-gradient(var(--ink), var(--ink)) center / 32% 100% no-repeat;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .3));
+}
+.dex-botones { display: flex; gap: 10px; }
+.dex-botones b { width: 22px; height: 22px; border-radius: 50%; background: #2a2a2a; box-shadow: inset 0 3px 0 rgba(255, 255, 255, .25), 0 3px 0 rgba(0, 0, 0, .35); }
+.dex-botones b:last-child { background: var(--sun); }
+
+/* =====================================================================
+   VISTA 2: POST-LOGIN
+   ===================================================================== */
+.dashboard { position: relative; z-index: 2; min-height: 100svh; padding-bottom: 150px; }
+
+.topbar {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; flex-wrap: wrap; gap: 14px;
+  padding: 10px clamp(12px, 3vw, 32px);
+  background: linear-gradient(var(--red-light), var(--red) 55%, var(--red-dark));
+  border-bottom: 5px solid var(--red-edge); box-shadow: 0 8px 18px rgba(0, 0, 0, .25);
+  animation: baja-barra .7s var(--spring) both;
+}
+@keyframes baja-barra { from { transform: translateY(-100%); } }
+.marca { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+.lente-mini { width: 44px; height: 44px; border-width: 4px; animation-duration: 3s; }
+.marca-texto { display: grid; gap: 4px; font: 400 .9rem/1 var(--font-px); color: #fff; text-shadow: 2px 2px 0 var(--red-dark); }
+.marca-texto small { font-size: .55rem; color: #FFE066; }
+
+.user-badge {
+  display: flex; align-items: center; gap: 10px; padding: 4px 18px 4px 4px; background: #fff;
+  border: 3px solid var(--ink); border-radius: 999px; box-shadow: 0 4px 0 var(--ink); min-width: 0;
+}
+.avatar {
+  flex: none; width: 54px; height: 54px; border-radius: 50%; border: 3px solid var(--ink);
+  background: #CFE9FF url("../assets/sprites/ForestNpcs_Trainers.png") no-repeat;
+  background-size: 512px 512px; image-rendering: pixelated;
+  background-position: calc(var(--ac, 0) * -128px - 36px) calc(var(--af, 0) * -128px - 4px);
+}
+.user-datos { display: grid; line-height: 1.2; min-width: 0; }
+.user-datos small { font: 600 .6rem var(--font-ui); text-transform: uppercase; letter-spacing: .1em; color: var(--red); }
+.user-datos strong { font: 700 .95rem var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 28ch; }
+.user-datos em { font: 500 .72rem var(--font-ui); font-style: normal; color: var(--gray); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.btn-logout {
+  padding: 10px 18px; cursor: pointer; background: #fff; color: var(--red-dark);
+  border: 3px solid var(--ink); border-radius: 12px; font: 700 .85rem var(--font-ui);
+  box-shadow: 0 4px 0 var(--ink); transition: transform .12s, box-shadow .12s, background .2s;
+}
+.btn-logout:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--ink); background: #FFF0F2; }
+.btn-logout:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+
+/* Panel con los resultados de la API */
+.api-panel {
+  width: min(1120px, calc(100% - 28px)); margin: 28px auto 0; padding: clamp(14px, 3vw, 28px);
+  background: rgba(255, 255, 255, .78); backdrop-filter: blur(8px);
+  border: 4px solid var(--ink); border-radius: 26px; box-shadow: 0 8px 0 var(--ink), 0 24px 50px rgba(0, 0, 0, .25);
+  animation: sube-panel .8s .15s var(--spring) both;
+}
+@keyframes sube-panel { from { opacity: 0; transform: translateY(40px); } }
+
+.api-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; margin-bottom: 26px; }
+.api-titulo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.api-titulo h2 { margin: 0; font: 400 1.15rem/1.3 var(--font-px); }
+.contador {
+  padding: 4px 12px; background: var(--ink); color: var(--sun); border-radius: 999px; font: 600 .72rem var(--font-ui);
+}
+.contador:empty { display: none; }
+.search-box { display: flex; flex-wrap: wrap; gap: 10px; flex: 1 1 420px; justify-content: flex-end; }
+.buscador { position: relative; flex: 1 1 250px; display: block; }
+.buscador svg {
+  position: absolute; left: 14px; top: 50%; width: 20px; height: 20px; translate: 0 -50%; pointer-events: none;
+  fill: none; stroke: var(--gray); stroke-width: 2.6; stroke-linecap: round;
+}
+.buscador input {
+  width: 100%; padding: 12px 16px 12px 44px; border: 3px solid var(--ink); border-radius: 999px; background: #fff;
+  font: 500 .92rem var(--font-ui); transition: box-shadow .2s, border-color .2s;
+}
+.buscador input:focus { outline: none; border-color: var(--lens); box-shadow: 0 0 0 4px rgba(58, 168, 255, .3); }
+
+.btn-secondary, .btn-salvaje {
+  display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; cursor: pointer;
+  border: 3px solid var(--ink); border-radius: 999px; font: 700 .85rem var(--font-ui);
+  box-shadow: 0 4px 0 var(--ink); transition: transform .12s, box-shadow .12s;
+}
+.btn-secondary { background: #fff; color: var(--ink); }
+.btn-salvaje { background: linear-gradient(#8EE05F, #4FB04A); color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, .25); }
+.btn-secondary:hover, .btn-salvaje:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--ink); }
+.btn-secondary:active, .btn-salvaje:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.btn-secondary:disabled { opacity: .6; cursor: progress; }
+.btn-secondary:focus-visible, .btn-salvaje:focus-visible, .btn-logout:focus-visible, .poke-card:focus-visible {
+  outline: 3px solid var(--lens); outline-offset: 3px;
+}
+.ico-bola {
+  width: 18px; height: 18px; border: 2px solid var(--ink); border-radius: 50%;
+  background: linear-gradient(var(--red) 0 42%, var(--ink) 42% 58%, #fff 58%); transition: transform .5s var(--spring);
+}
+.btn-secondary:hover .ico-bola { transform: rotate(360deg); }
+.btn-secondary:disabled .ico-bola { animation: giro .7s linear infinite; }
+.ico-hierba {
+  width: 22px; height: 18px; background-size: 100% 100%; background-repeat: no-repeat; transform-origin: 50% 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 50'%3E%3Cpath d='M6 50Q8 22 2 6Q16 20 20 50Z' fill='%231f6f2a'/%3E%3Cpath d='M18 50Q22 14 30 0Q38 16 42 50Z' fill='%23ffffff'/%3E%3Cpath d='M40 50Q44 22 58 8Q54 28 56 50Z' fill='%231f6f2a'/%3E%3C/svg%3E");
+}
+.btn-salvaje:hover .ico-hierba { animation: mecer .25s ease-in-out infinite alternate; }
+
+/* Tarjetas de Pokémon (diseño del kit: número arriba, arte, nombre sobre gris) */
+.poke-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: 26px 22px; perspective: 1100px; }
+.poke-card {
+  position: relative; cursor: pointer; background: #fff; border-radius: 20px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, .14), 0 10px 22px rgba(0, 0, 0, .18);
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(var(--sc, 1));
+  transition: box-shadow .25s; -webkit-tap-highlight-color: transparent; user-select: none;
+  animation: pop-card .75s var(--spring) both; animation-delay: calc(var(--i, 0) * 55ms);
+}
+@keyframes pop-card {
+  from { opacity: 0; translate: 0 46px; scale: .7; rotate: -5deg; }
+  60%  { opacity: 1; translate: 0 -8px; scale: 1.05; rotate: 1.5deg; }
+  to   { opacity: 1; translate: 0 0; scale: 1; rotate: 0deg; }
+}
+.poke-card:hover { box-shadow: 0 6px 0 rgba(0, 0, 0, .14), 0 22px 38px rgba(0, 0, 0, .3); }
+.poke-arte {
+  position: relative; display: flex; align-items: flex-end; justify-content: center; height: 150px;
+  background: #fff; border-radius: 20px 20px 0 0;
+}
+.poke-halo {
+  position: absolute; left: 50%; bottom: 14px; width: 136px; height: 136px; translate: -50% 0; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--tipo) 55%, transparent) 0, transparent 68%);
+  transition: scale .4s var(--spring);
+}
+.poke-card:hover .poke-halo { scale: 1.25; }
+.poke-id { position: absolute; top: 12px; right: 14px; z-index: 3; font: 500 .8rem var(--font-ui); color: var(--gray); }
+.poke-arte img {
+  position: relative; z-index: 2; width: 120px; height: 120px; margin-bottom: -26px; object-fit: contain;
+  filter: brightness(0) opacity(.3); transition: filter .7s, scale .3s var(--spring);
+  transform-origin: 50% 100%; pointer-events: none;
+}
+.poke-arte img.revelada {
+  filter: drop-shadow(0 8px 6px rgba(0, 0, 0, .22));
+  animation: revela .6s var(--spring), flota-img 3.6s ease-in-out .6s infinite;
+}
+.poke-card:hover .poke-arte img.revelada { scale: 1.12; }
+@keyframes revela { 0% { scale: .6; } 55% { scale: 1.18; } 100% { scale: 1; } }
+@keyframes flota-img { 50% { translate: 0 -6px; } }
+.poke-base {
+  position: relative; z-index: 1; padding: 32px 10px 14px; text-align: center;
+  background: var(--paper); border-radius: 0 0 20px 20px;
+}
+.poke-name { margin: 0 0 8px; font: 500 1.02rem var(--font-ui); text-transform: capitalize; }
+.poke-types { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.type-badge { padding: 3px 11px; border-radius: 999px; font: 600 .7rem var(--font-ui); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .15); }
+.brillo {
+  position: absolute; inset: 0; z-index: 4; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, .55), transparent 55%);
+  transition: opacity .25s;
+}
+.poke-card:hover .brillo { opacity: 1; }
+
+/* Carga */
+.cargando { grid-column: 1 / -1; display: grid; place-items: center; gap: 22px; padding: 46px 10px; }
+.cargando p { margin: 0; font: 400 .7rem/1.6 var(--font-px); text-align: center; }
+.bola-carga {
+  position: relative; width: 56px; height: 56px; border: 4px solid var(--ink); border-radius: 50%;
+  background: linear-gradient(var(--red) 0 42%, var(--ink) 42% 58%, #fff 58%);
+  animation: rebota-bola .85s cubic-bezier(.3, .6, .5, 1) infinite;
+}
+.bola-carga::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; translate: -50% -50%;
+  background: #fff; border: 4px solid var(--ink); border-radius: 50%;
+}
+@keyframes rebota-bola {
+  0%, 100% { transform: translateY(0) rotate(0) scale(1.12, .88); }
+  50% { transform: translateY(-34px) rotate(180deg) scale(.95, 1.05); }
+}
+.encuentro {
+  grid-column: 1 / -1; margin: 0; padding: 16px 20px; background: #fff; border: 4px solid var(--ink); border-radius: 14px;
+  font: 400 .75rem/1.7 var(--font-px); box-shadow: 0 5px 0 var(--ink); animation: encuentro .7s var(--spring);
+}
+.encuentro::after { content: " ▼"; color: var(--red); animation: parpadeo .8s steps(2) infinite; }
+@keyframes encuentro { from { opacity: 0; transform: scale(.7) rotate(-2deg); } }
+
+/* =====================================================================
+   FICHA DE DETALLE (modal)
+   ===================================================================== */
+.modal { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; }
+.modal-fondo { position: absolute; inset: 0; background: rgba(10, 20, 40, .68); backdrop-filter: blur(4px); animation: aparece .25s; }
+@keyframes aparece { from { opacity: 0; } }
+.modal-tarjeta {
+  position: relative; display: grid; grid-template-columns: 1fr 1fr; width: min(780px, 100%); max-height: 92svh; overflow: auto;
+  background: #fff; border: 4px solid var(--ink); border-radius: 26px;
+  box-shadow: 0 8px 0 var(--ink), 0 34px 70px rgba(0, 0, 0, .55); animation: modal-entra .55s var(--spring);
+}
+@keyframes modal-entra { from { opacity: 0; transform: translateY(60px) scale(.8) rotate(-3deg); } }
+.modal.cerrando .modal-tarjeta { animation: modal-sale .22s ease-in forwards; }
+.modal.cerrando .modal-fondo { animation: aparece .22s reverse forwards; }
+@keyframes modal-sale { to { opacity: 0; transform: translateY(30px) scale(.88); } }
+.modal-cerrar {
+  position: absolute; top: 12px; right: 12px; z-index: 5; width: 38px; height: 38px; cursor: pointer;
+  background: #fff; border: 3px solid var(--ink); border-radius: 50%; font: 700 1.5rem/1 var(--font-ui);
+  box-shadow: 0 3px 0 var(--ink); transition: transform .2s var(--spring);
+}
+.modal-cerrar:hover { transform: rotate(90deg) scale(1.1); }
+.modal-cerrar:focus-visible { outline: 3px solid var(--lens); outline-offset: 2px; }
+.modal-arte {
+  position: relative; display: grid; place-items: center; min-height: 300px; padding: 28px; overflow: hidden;
+  background: radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--tipo) 35%, #fff) 0, var(--tipo) 100%);
+}
+.modal-arte::before {
+  content: ""; position: absolute; width: 130%; aspect-ratio: 1; border-radius: 50%; opacity: .22;
+  background: linear-gradient(#fff 0 44%, transparent 44% 56%, #fff 56%); mask: radial-gradient(circle, transparent 0 20%, #000 21% 100%);
+  -webkit-mask: radial-gradient(circle, transparent 0 20%, #000 21% 100%); animation: giro 40s linear infinite;
+}
+.modal-arte img { position: relative; width: min(100%, 290px); filter: drop-shadow(0 20px 14px rgba(0, 0, 0, .35)); animation: flota-grande 3.2s ease-in-out infinite; pointer-events: none; }
+@keyframes flota-grande { 50% { translate: 0 -12px; } }
+.modal-info { padding: 26px 26px 28px; }
+.modal-num { margin: 0 0 4px; font: 500 .85rem var(--font-ui); color: var(--gray); }
+.modal-info h3 { margin: 0 0 12px; font: 700 1.9rem/1.1 var(--font-ui); text-transform: capitalize; }
+.modal-info .poke-types { justify-content: flex-start; }
+.modal-medidas { display: flex; gap: 12px; margin: 16px 0 6px; }
+.modal-medidas div { flex: 1; padding: 8px 12px; background: var(--paper); border-radius: 12px; text-align: center; }
+.modal-medidas dt { font: 600 .65rem var(--font-ui); text-transform: uppercase; letter-spacing: .08em; color: var(--gray); }
+.modal-medidas dd { margin: 2px 0 0; font: 700 1.05rem var(--font-ui); }
+.modal-stats { display: grid; gap: 9px; margin-top: 16px; }
+.stat-fila { display: grid; grid-template-columns: 74px 34px 1fr; align-items: center; gap: 8px; font: 600 .78rem var(--font-ui); }
+.stat-val { text-align: right; font-weight: 700; }
+.stat-bar { height: 10px; background: #E7E7E7; border-radius: 6px; overflow: hidden; }
+.stat-fill { height: 100%; width: 0; border-radius: 6px; transition: width .9s var(--spring); }
+.stat-fill[data-nivel="bajo"] { background: #F57D31; }
+.stat-fill[data-nivel="medio"] { background: #F9CF30; }
+.stat-fill[data-nivel="alto"] { background: #74CB48; }
+
+/* =====================================================================
+   ELEMENTOS FLOTANTES: ayuda, Pokéball con física, transiciones
+   ===================================================================== */
+.btn-ayuda {
+  position: fixed; left: 18px; bottom: 18px; z-index: 50; width: 52px; height: 52px; cursor: pointer;
+  background: var(--sun); border: 4px solid var(--ink); border-radius: 50%; font: 400 1.1rem var(--font-px); color: var(--ink);
+  box-shadow: 0 5px 0 var(--ink), 0 10px 16px rgba(0, 0, 0, .3); transition: transform .15s var(--spring), box-shadow .15s;
+}
+.btn-ayuda:hover { transform: translateY(-3px) rotate(-8deg) scale(1.08); }
+.btn-ayuda:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.btn-ayuda:focus-visible { outline: 3px solid var(--lens); outline-offset: 3px; }
+.btn-ayuda.llamativo { animation: late 1.3s ease-in-out infinite; }
+@keyframes late {
+  0%, 100% { box-shadow: 0 5px 0 var(--ink), 0 0 0 0 rgba(255, 203, 5, .85); }
+  50% { box-shadow: 0 5px 0 var(--ink), 0 0 0 16px rgba(255, 203, 5, 0); }
+}
+
+.pokeball-toy {
+  position: fixed; left: 0; top: 0; z-index: 40; width: 56px; height: 56px; cursor: grab; touch-action: none; user-select: none;
+  filter: drop-shadow(0 6px 4px rgba(0, 0, 0, .35)); will-change: transform;
+}
+.pokeball-toy.agarrada { cursor: grabbing; }
+.pb-giro, .pb-giro svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+
+.lanzamiento { position: fixed; inset: 0; z-index: 120; pointer-events: none; }
+.lanz-bola { position: fixed; left: 0; top: 0; width: 80px; height: 80px; will-change: transform; filter: drop-shadow(0 10px 8px rgba(0, 0, 0, .35)); }
+.lanz-bola svg { width: 100%; height: 100%; display: block; }
+.lanz-flash {
+  position: fixed; left: 50%; top: 50%; width: 70vmax; height: 70vmax; margin: -35vmax 0 0 -35vmax; opacity: 0; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 55%, rgba(255, 255, 255, 0) 70%);
+}
+.iris {
+  position: fixed; left: 50%; top: 50%; z-index: 120; width: 170vmax; height: 170vmax; transform: translate(-50%, -50%);
+  border-radius: 50%; box-shadow: 0 0 0 200vmax var(--ink); pointer-events: none;
+}
+
+/* =====================================================================
+   TUTORIAL GUIADO
+   ===================================================================== */
+#tour { position: fixed; inset: 0; z-index: 100; transition: opacity .28s; }
+#tour.saliendo { opacity: 0; }
+.tour-escudo { position: absolute; inset: 0; cursor: pointer; }
+.tour-foco {
+  position: fixed; pointer-events: none; opacity: 0; box-shadow: 0 0 0 200vmax rgba(8, 22, 40, .74);
+  transition: top .5s var(--spring), left .5s var(--spring), width .5s var(--spring), height .5s var(--spring), border-radius .4s, opacity .3s;
+}
+.tour-foco::after {
+  content: ""; position: absolute; inset: -5px; border: 3px solid var(--sun); border-radius: inherit; animation: pulso-foco 1.5s ease-out infinite;
+}
+.tour-foco.vacio::after { display: none; }
+.tour-foco.sin-anim, .tour-burbuja.sin-anim { transition: none; }
+@keyframes pulso-foco { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(1.12); } }
+
+.tour-burbuja {
+  position: fixed; left: 0; top: 0; display: flex; align-items: flex-end; gap: 4px; width: min(450px, calc(100vw - 24px));
+  padding: 12px 16px 14px 6px; background: #fff; border: 4px solid var(--ink); border-radius: 18px; cursor: pointer;
+  box-shadow: 0 6px 0 var(--ink), 0 22px 44px rgba(0, 0, 0, .45);
+  opacity: 0; transition: left .5s var(--spring), top .5s var(--spring), opacity .2s;
+}
+.tour-burbuja.visible { opacity: 1; animation: pop-burbuja .5s var(--spring); }
+@keyframes pop-burbuja { from { transform: scale(.82) translateY(10px); } }
+
+/* Flecha que apunta al elemento explicado (rebota hacia él) */
+.tour-flecha {
+  position: absolute; width: 26px; height: 26px; background: #fff; border: 4px solid var(--ink); transform: rotate(45deg);
+  margin: -13px 0 0 -13px; z-index: 2;
+}
+.tour-burbuja[data-lado="ninguno"] .tour-flecha { display: none; }
+.tour-burbuja[data-lado="abajo"] .tour-flecha { top: -2px; border-right: 0; border-bottom: 0; margin-top: -13px; animation: apunta-arriba .55s ease-in-out infinite alternate; }
+.tour-burbuja[data-lado="arriba"] .tour-flecha { top: auto; bottom: -15px; border-left: 0; border-top: 0; animation: apunta-abajo .55s ease-in-out infinite alternate; }
+.tour-burbuja[data-lado="derecha"] .tour-flecha { left: -2px; margin-left: -13px; border-right: 0; border-top: 0; animation: apunta-izq .55s ease-in-out infinite alternate; }
+.tour-burbuja[data-lado="izquierda"] .tour-flecha { left: auto; right: -15px; border-left: 0; border-bottom: 0; animation: apunta-der .55s ease-in-out infinite alternate; }
+@keyframes apunta-arriba { to { translate: 0 -9px; } }
+@keyframes apunta-abajo  { to { translate: 0 9px; } }
+@keyframes apunta-izq    { to { translate: -9px 0; } }
+@keyframes apunta-der    { to { translate: 9px 0; } }
+
+.tour-guia { flex: none; width: 112px; display: grid; justify-items: center; align-self: flex-end; }
+.tour-retrato {
+  width: 128px; height: 128px; margin-bottom: -8px; image-rendering: pixelated; flex: none;
+  background: url("../assets/sprites/ForestNpcs_Trainers.png") -128px -256px / 512px 512px no-repeat;
+  animation: respira 1s steps(2) infinite;
+}
+.tour-guia.habla .tour-retrato { animation: habla .24s steps(2) infinite; }
+@keyframes respira { 50% { translate: 0 -3px; } }
+@keyframes habla { 50% { translate: 0 -5px; scale: 1 .98; } }
+
+.tour-cuerpo { flex: 1; min-width: 0; display: grid; gap: 8px; }
+.tour-nombre {
+  justify-self: start; padding: 3px 8px; background: var(--ink); color: var(--sun); border-radius: 6px; font: 400 .56rem var(--font-px);
+}
+.tour-texto { margin: 0; font: 400 .62rem/2 var(--font-px); color: var(--ink); min-height: 4em; }
+.tour-texto .resto { opacity: 0; }
+.tour-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 4px; }
+.tour-puntos { display: flex; gap: 4px; flex: 1 1 100%; }
+.tour-puntos i { width: 9px; height: 9px; border: 2px solid var(--ink); border-radius: 2px; background: #fff; transition: background .3s, transform .3s var(--spring); }
+.tour-puntos i.hecho { background: var(--ink); }
+.tour-puntos i.on { background: var(--red); transform: scale(1.3); }
+.tour-saltar {
+  margin-right: auto; padding: 6px 2px; cursor: pointer; background: none; border: 0; color: var(--gray);
+  font: 600 .74rem var(--font-ui); text-decoration: underline; text-underline-offset: 3px;
+}
+.tour-saltar:hover { color: var(--red); }
+.tour-sig {
+  padding: 9px 14px; cursor: pointer; color: #fff; border: 3px solid var(--ink); border-radius: 12px; margin-left: auto;
+  background: linear-gradient(var(--red-light), var(--red)); font: 700 .82rem var(--font-ui); box-shadow: 0 4px 0 var(--ink);
+  transition: transform .12s, box-shadow .12s;
+}
+.tour-sig:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--ink); }
+.tour-sig:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.tour-sig.listo b { display: inline-block; animation: parpadeo .7s steps(2) infinite; }
+.tour-saltar:focus-visible, .tour-sig:focus-visible { outline: 3px solid var(--lens); outline-offset: 2px; }
+.tour-saltar[hidden] + .tour-sig { margin-left: auto; }
+
+/* Personaje que entra caminando (sprite de ForestNpcs_Animations) */
+.tour-caminante {
+  position: fixed; left: -70px; bottom: 14vh; width: 54px; height: 78px; image-rendering: pixelated;
+  background: url("../assets/sprites/ForestNpcs_Animations.png") -216px -780px / 648px 1248px no-repeat;
+  filter: drop-shadow(0 6px 3px rgba(0, 0, 0, .35));
+}
+.tour-caminante.camina { animation: caminar .5s steps(1) infinite; }
+@keyframes caminar {
+  0%   { background-position: -216px -780px; }
+  25%  { background-position: -162px -780px; }
+  50%  { background-position: -216px -780px; }
+  75%  { background-position: -270px -780px; }
+}
+.tour-caminante.admira { background-position: -216px -624px; }
+.tour-admira {
+  position: absolute; left: 50%; top: -34px; translate: -50% 0; display: none; padding: 5px 9px; background: #fff;
+  border: 3px solid var(--ink); border-radius: 8px; color: var(--red); font: 400 .9rem var(--font-px);
+}
+.tour-caminante.admira .tour-admira { display: block; animation: sorpresa .4s var(--spring); }
+@keyframes sorpresa { from { scale: 0; translate: -50% 20px; } }
+
+/* =====================================================================
+   RESPONSIVE
+   ===================================================================== */
+@media (max-width: 720px) {
+  .modal-tarjeta { grid-template-columns: 1fr; }
+  .modal-arte { min-height: 220px; }
+  .modal-arte img { width: 200px; }
+}
+@media (max-width: 640px) {
+  .dex-pantalla { margin: 14px 12px 6px; padding: 16px 14px 20px; }
+  .dex-top { padding: 14px 16px 12px; }
+  .form-row { grid-template-columns: 1fr; }
+  .topbar { gap: 10px; }
+  .marca-texto { display: none; }
+  .user-badge { flex: 1; }
+  .poke-grid { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 24px 14px; }
+  .search-box { justify-content: stretch; }
+  .tour-guia { width: 80px; }
+  .tour-retrato { width: 96px; height: 96px; background-size: 384px 384px; background-position: -96px -192px; }
+  .tour-burbuja { padding-right: 12px; }
+  .tour-texto { font-size: .56rem; }
+}
+
+/* Respeta a quienes piden menos movimiento en su sistema */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important;
+  }
+  .hierba, .nube { animation: none !important; }
+}
+
+/* ===== Correcciones de posiciones ===== */
+.aviso-archivo { position: fixed; inset: 12px 12px auto; z-index: 200; margin: 0; padding: 14px;
+  background: #fff; border: 3px solid var(--ink); border-radius: 12px; font-weight: 600; text-align: center; }
+/* La Pokédex ya no flota: los botones no se mueven bajo el cursor */
+.dex { animation: entra-dex .9s var(--spring) backwards; }
+/* La Pokéball de juguete no tapa las tarjetas ni los campos */
+body[data-vista="principal"] .pokeball-toy { display: none; }
+.auth-wrapper { padding-block: 16px; }
+
+/* Portátiles (poca altura): la Pokédex cabe sin desplazarse */
+@media (min-width: 721px) and (max-height: 900px) {
+  .dex { width: 520px; }
+  .dex-pie, .auth-sub { display: none; }
+  .dex-top { padding-block: 8px; }
+  .dex-top .lente { width: 44px; height: 44px; }
+  .dex-pantalla { margin: 12px; padding: 12px 18px 16px; }
+  .tabs { margin: 10px 0; }
+  .form-stack { gap: 9px; }
+  .field { gap: 3px; align-content: start; }
+  .field input { padding-block: 7px; }
+  #form-register { grid-template-columns: 1fr 1fr; column-gap: 12px; }
+  #form-register > * { grid-column: 1 / -1; }
+  #form-register > .field:nth-of-type(n+3) { grid-column: auto; }
+}
+
+@media (max-width: 720px) {
+  .pokeball-toy { display: none; }
+  .auth-wrapper { padding-bottom: 84px; }
+  .api-panel { margin-bottom: 84px; }
+  .btn-ayuda { width: 44px; height: 44px; left: 10px; bottom: 10px; }
+  .search-box { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+  .search-box .buscador { grid-column: 1 / -1; }
+  .search-box button { justify-content: center; }
+}
