@@ -22,6 +22,7 @@ API de autenticación con FastAPI y una interfaz web inspirada en la Pokédex, q
 - [Instalación y ejecución](#instalación-y-ejecución)
 - [Estructura del proyecto](#estructura-del-proyecto)
 - [API de autenticación](#api-de-autenticación)
+- [Verificación de requerimientos](#verificación-de-requerimientos)
 - [Pruebas](#pruebas)
 - [Créditos](#créditos)
 
@@ -40,14 +41,18 @@ API de autenticación con FastAPI y una interfaz web inspirada en la Pokédex, q
 
 **Cuenta de entrenador**
 - Registro e inicio de sesión contra la API propia.
-- Medidor de fuerza de la contraseña y aviso de coincidencia.
+- Validaciones en frontend y backend: campos obligatorios, formato de correo, longitud de nombre/apellido/contraseña, coincidencia de contraseña y correo no duplicado.
+- Medidor de fuerza de la contraseña y aviso de coincidencia en tiempo real.
 - Luces y lente de la Pokédex que reaccionan a la carga, el error y el éxito.
+- Conexión al backend mediante ruta relativa (`/api/v1/auth`), por lo que funciona desde `127.0.0.1`, `localhost`, otra IP/puerto o detrás de un proxy.
 
 **Pokédex**
-- Carga inicial de 20 Pokémon.
-- Búsqueda en tiempo real por nombre completo, parte del nombre o número.
-- Ficha con tipos, altura, peso y las 6 estadísticas base.
+- Carga inicial de 20 Pokémon con sus detalles obtenidos en paralelo.
+- Búsqueda en tiempo real por nombre completo, parte del nombre o número de la Pokédex.
+- Manejo de estados de carga, errores de red, respuestas HTTP no válidas y búsquedas sin resultados.
+- Ficha con imagen oficial, tipos, altura, peso y las 6 estadísticas base.
 - Botón **¡Pokémon salvaje!** con uno al azar de los 151 de Kanto.
+- Datos externos renderizados de forma segura con `textContent`/`createElement` (sin `innerHTML`).
 
 **Experiencia visual**
 - Tutorial guiado, que se puede repetir con el botón `?`.
@@ -119,10 +124,13 @@ Ruta base: `/api/v1/auth`
 | `POST` | `/login` | `email`, `password` | `200` con mensaje y usuario | `401` credenciales incorrectas, `422` datos inválidos |
 
 **Validaciones**
-- `nombre` y `apellido`: de 2 a 50 caracteres, sin contar espacios en los extremos.
-- `email`: formato válido; se guarda en minúsculas.
+- `nombre` y `apellido`: de 2 a 50 caracteres, sin contar espacios en los extremos; un valor formado solo por espacios se rechaza.
+- `email`: formato válido; se normaliza a minúsculas y no admite duplicados (comparación sin distinguir mayúsculas).
 - `password`: de 6 a 100 caracteres en el registro.
+- `confirm_password`: debe coincidir exactamente con `password`; si no, responde `422`.
+- En el login una contraseña vacía responde `401` (credencial inválida), no `422`.
 - Ninguna respuesta expone contraseñas ni hashes.
+- El frontend consume la API con ruta relativa `/api/v1/auth` y traduce los errores del backend (400, 401, 422) a mensajes legibles en la interfaz.
 
 <details>
 <summary><strong>Ejemplos con curl</strong></summary>
@@ -142,7 +150,36 @@ curl -i -X POST $B/login -H 'Content-Type: application/json' \
 </details>
 
 > [!WARNING]
-> Proyecto académico: usa SHA-256 sin sal, CORS abierto y sesión guardada en el navegador. Para producción conviene usar bcrypt o Argon2, limitar los orígenes y manejar sesiones con tokens.
+> Proyecto académico: usa SHA-256 sin sal, CORS abierto y sesión guardada en `localStorage` sin token del backend. Para producción conviene usar bcrypt o Argon2, limitar los orígenes y manejar sesiones con tokens.
+
+## Verificación de requerimientos
+
+| Requerimiento | Implementación | Estado |
+| --- | --- | --- |
+| Registro con nombre, apellido, correo, contraseña y confirmación | `frontend/index.html`, `frontend/js/main.js`, `backend/models.py`, `POST /api/v1/auth/register` | ✅ |
+| Validar coincidencia de contraseñas | `UserRegisterIn.verificar_passwords` (backend) y aviso en vivo en `main.js` (frontend) | ✅ |
+| Validar correo no duplicado | `get_user_by_email` + respuesta `400` en `routers/auth.py` | ✅ |
+| Inicio de sesión contra el backend | `POST /api/v1/auth/login` + `iniciarSesion` en `frontend/js/auth.js` | ✅ |
+| Vista post-login con datos de la API externa | `#vista-principal`, `frontend/js/api.js` consumiendo PokéAPI | ✅ |
+| Buscador funcional en tiempo real | Buscador con debounce de 300 ms: nombre completo, parcial o ID; `buscarPokemonEnTiempoReal` | ✅ |
+| Comunicación frontend–backend | `frontend/js/auth.js` con ruta relativa `/api/v1/auth`, CORS configurado y manejo de errores HTTP/red | ✅ |
+| Estructura, rutas y validaciones en FastAPI | `backend/main.py`, `backend/routers/auth.py`, `backend/models.py`, pruebas de contrato | ✅ |
+
+### Comprobaciones realizadas
+
+- Pruebas de contrato del backend: **15/15 OK**.
+- Verificación manual con Uvicorn y `curl`:
+  - `GET /` → `200` con `{"mensaje": "API funcionando correctamente"}`.
+  - `GET /app/` → `200` y sirve `index.html`; `GET /app/js/main.js` con tipo `text/javascript`.
+  - Registro correcto → `201`.
+  - Registro con correo duplicado → `400`.
+  - Registro con contraseñas distintas → `422`.
+  - Login correcto → `200`; credenciales incorrectas → `401`.
+- Verificación del frontend con Node contra el backend y PokéAPI reales:
+  - Registro, login, sesión persistida, cierre de sesión, correo duplicado y credenciales inválidas.
+  - Carga inicial de Pokémon, búsqueda parcial (`pika`) y búsqueda por ID (`25` → Pikachu).
+- Sintaxis de todos los archivos JS comprobada con `node --check`.
+- Renderizado de la interfaz verificado con captura headless de Firefox.
 
 ## Pruebas
 

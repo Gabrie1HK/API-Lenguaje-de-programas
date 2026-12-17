@@ -1,7 +1,9 @@
-const API_AUTH_URL = "http://127.0.0.1:8000/api/v1/auth";
+// Ruta relativa: el frontend se sirve desde el mismo FastAPI (/app/), así que
+// funciona con 127.0.0.1, localhost, otra IP/puerto o detrás de un proxy.
+const API_AUTH_URL = "/api/v1/auth";
 const SESSION_KEY = "usuario_sesion";
 const MENSAJE_SIN_CONEXION =
-  "No se pudo conectar con el servidor. Verifica que el backend esté en ejecución en http://127.0.0.1:8000.";
+  "No se pudo conectar con el servidor. Verifica que el backend de FastAPI esté en ejecución.";
 
 /**
  * Extrae un mensaje legible de los errores de FastAPI (400, 401 o 422 de Pydantic).
