@@ -1,31 +1,8 @@
-/**
- * tutorial.js — Mini tutorial guiado con un personaje de Pokémon.
- *
- * Cómo funciona:
- *  - Cada "paso" apunta a un elemento de la página (por selector CSS).
- *  - Se oscurece la pantalla dejando un "foco" (spotlight) sobre el elemento.
- *  - Una burbuja de diálogo con la imagen del Profesor aparece al lado y una
- *    flecha apunta hacia el elemento explicado.
- *  - Un clic (en la burbuja o en la pantalla) pasa al siguiente paso.
- *    Si el texto aún se está "escribiendo", el primer clic lo completa.
- *  - El botón "Saltar tutorial" (o la tecla Esc) lo cierra en cualquier momento.
- *
- * Uso:
- *    const tutorial = crearTutorial();
- *    tutorial.iniciar(pasos, { alTerminar: (motivo) => ... });
- *
- * Un paso es un objeto:
- *    { selector: "#btn-logout",       // elemento a señalar (opcional)
- *      texto: "Texto o función(ctx)", // lo que dice el Profesor
- *      antes: () => {...} }           // se ejecuta antes de mostrar el paso
- */
-
 const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 const limitar = (n, min, max) => Math.min(max, Math.max(min, n));
 
 export function crearTutorial() {
-  /* ---------- Construcción del DOM (una sola vez) ---------- */
   const raiz = document.createElement("div");
   raiz.id = "tour";
   raiz.hidden = true;
@@ -62,12 +39,11 @@ export function crearTutorial() {
   const btnSaltar = raiz.querySelector(".tour-saltar");
   const btnSig = raiz.querySelector(".tour-sig");
 
-  /* ---------- Estado ---------- */
   let pasos = [];
   let indice = 0;
   let activo = false;
   let escribiendo = false;
-  let ocupado = false; // true mientras se prepara un paso (ignora clics)
+  let ocupado = false;
   let temporizador = null;
   let textoActual = "";
   let alTerminar = null;
@@ -76,7 +52,6 @@ export function crearTutorial() {
   let objetivoEl = null;
   let primeraVez = true;
 
-  /* ---------- Máquina de escribir ---------- */
   function escribir(texto) {
     clearInterval(temporizador);
     textoActual = texto;
@@ -87,8 +62,6 @@ export function crearTutorial() {
       terminarEscritura();
       return;
     }
-    // "escrito" es visible y "resto" es invisible pero ocupa espacio: así la
-    // burbuja no cambia de tamaño mientras se escribe.
     escrito.textContent = "";
     resto.textContent = texto;
     escribiendo = true;
@@ -112,7 +85,6 @@ export function crearTutorial() {
     btnSig.classList.add("listo");
   }
 
-  /* ---------- Posicionamiento de burbuja + flecha ---------- */
   function medirObjetivo() {
     if (!objetivoEl || !objetivoEl.isConnected) return null;
     const r = objetivoEl.getBoundingClientRect();
@@ -125,13 +97,12 @@ export function crearTutorial() {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const margen = 12;
-    const hueco = 24; // separación entre el objetivo y la burbuja (aquí vive la flecha)
+    const hueco = 24;
 
     burbuja.classList.toggle("sin-anim", !animar);
     foco.classList.toggle("sin-anim", !animar);
     foco.classList.toggle("vacio", !r);
 
-    // --- Foco (spotlight) ---
     if (r) {
       const pad = r.width > 500 || r.height > 300 ? 10 : 8;
       const radio = parseFloat(getComputedStyle(objetivoEl).borderTopLeftRadius) || 0;
@@ -139,7 +110,6 @@ export function crearTutorial() {
         `top:${r.top - pad}px;left:${r.left - pad}px;width:${r.width + pad * 2}px;` +
         `height:${r.height + pad * 2}px;border-radius:${radio + pad}px;opacity:1`;
     } else {
-      // Sin objetivo: foco diminuto en el centro => solo oscurece la pantalla
       foco.style.cssText = `top:${vh / 2}px;left:${vw / 2}px;width:0;height:0;border-radius:50%;opacity:1`;
     }
 
@@ -165,7 +135,6 @@ export function crearTutorial() {
       derecha: espacio.derecha >= bw + hueco,
       izquierda: espacio.izquierda >= bw + hueco,
     };
-    // Orden de preferencia; si ninguno cabe, se usa el lado con más espacio
     let lado = ["abajo", "arriba", "derecha", "izquierda"].find((l) => cabe[l]);
     if (!lado) {
       lado = Object.keys(espacio).sort((a, b) => espacio[b] - espacio[a])[0];
@@ -185,7 +154,6 @@ export function crearTutorial() {
     burbuja.style.top = `${y}px`;
     burbuja.dataset.lado = lado;
 
-    // La flecha se desliza por el borde de la burbuja hasta quedar frente al objetivo
     if (lado === "abajo" || lado === "arriba") {
       flecha.style.left = `${limitar(cx - x, 34, bw - 34)}px`;
       flecha.style.top = "";
@@ -195,7 +163,6 @@ export function crearTutorial() {
     }
   }
 
-  /* ---------- Mostrar un paso ---------- */
   async function mostrarPaso(i) {
     ocupado = true;
     indice = i;
@@ -203,13 +170,12 @@ export function crearTutorial() {
     const ultimo = i === pasos.length - 1;
 
     burbuja.classList.remove("visible");
-    btnSig.classList.remove("listo"); // se vuelve a marcar cuando termine de escribir
+    btnSig.classList.remove("listo");
     if (paso.antes) await paso.antes(contexto);
 
     objetivoEl = paso.selector ? document.querySelector(paso.selector) : null;
-    if (objetivoEl && !medirObjetivo()) objetivoEl = null; // oculto => paso "centrado"
+    if (objetivoEl && !medirObjetivo()) objetivoEl = null;
 
-    // Si el objetivo no está completamente a la vista, se desplaza hasta él
     if (objetivoEl) {
       const r = objetivoEl.getBoundingClientRect();
       if (r.top < 70 || r.bottom > window.innerHeight - 40) {
@@ -218,7 +184,6 @@ export function crearTutorial() {
       }
     }
 
-    // Se escribe el texto invisible para medir la burbuja con su tamaño final
     const texto = typeof paso.texto === "function" ? paso.texto(contexto) : paso.texto;
     escrito.textContent = "";
     resto.textContent = texto;
@@ -234,7 +199,6 @@ export function crearTutorial() {
     );
 
     colocar(primeraVez);
-    // Reinicia la animación de "pop" de la burbuja
     void burbuja.offsetWidth;
     burbuja.classList.add("visible");
     primeraVez = false;
@@ -242,7 +206,6 @@ export function crearTutorial() {
     ocupado = false;
   }
 
-  /* ---------- Entrada del personaje (primer paso) ---------- */
   async function entradaPersonaje() {
     if (reducido) return;
     burbuja.classList.remove("visible");
@@ -257,18 +220,17 @@ export function crearTutorial() {
     );
     await anim.finished.catch(() => {});
     caminante.classList.remove("camina");
-    caminante.classList.add("admira"); // aparece el "!" sobre su cabeza
+    caminante.classList.add("admira");
     await esperar(650);
     caminante.hidden = true;
     caminante.classList.remove("admira");
     caminante.getAnimations().forEach((a) => a.cancel());
   }
 
-  /* ---------- Controles ---------- */
   function siguiente() {
     if (!activo || ocupado) return;
     if (escribiendo) {
-      terminarEscritura(); // el primer clic completa el texto
+      terminarEscritura();
       return;
     }
     if (indice >= pasos.length - 1) cerrar("fin");
@@ -306,7 +268,6 @@ export function crearTutorial() {
       e.stopPropagation();
       cerrar("saltado");
     } else if (e.key === "ArrowRight" || e.key === "Enter" || e.key === " ") {
-      // Si el foco está en "Saltar", Enter/Espacio deben activarlo a él
       if (e.target === btnSaltar) return;
       e.preventDefault();
       e.stopPropagation();
@@ -315,7 +276,6 @@ export function crearTutorial() {
       e.preventDefault();
       anterior();
     } else if (e.key === "Tab") {
-      // Mantiene el foco dentro de la burbuja
       const lista = [btnSaltar, btnSig].filter((b) => !b.hidden);
       const pos = lista.indexOf(document.activeElement);
       e.preventDefault();
@@ -343,7 +303,6 @@ export function crearTutorial() {
     cerrar("saltado");
   });
 
-  /* ---------- API pública ---------- */
   async function iniciar(listaPasos, opciones = {}) {
     if (activo || !listaPasos.length) return;
     pasos = listaPasos;

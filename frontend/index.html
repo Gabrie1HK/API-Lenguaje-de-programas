@@ -8,22 +8,18 @@
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
-  <!-- Script clásico: sí se ejecuta con doble clic y explica cómo abrir la app -->
   <script>
     if (location.protocol === "file:") {
       document.body.insertAdjacentHTML("afterbegin",
         '<p class="aviso-archivo" role="alert">Así no funciona: el navegador bloquea el código al abrir el archivo directamente. Ejecuta <b>iniciar.bat</b> y entra en <a href="http://127.0.0.1:8000/app/">http://127.0.0.1:8000/app/</a></p>');
     }
   </script>
-  <!-- Fondo animado (se construye desde js/effects.js) y lienzo de partículas -->
   <div id="escena" aria-hidden="true"></div>
   <canvas id="fx" aria-hidden="true"></canvas>
 
-  <!-- ============ VISTA 1: AUTENTICACIÓN ============ -->
   <section id="vista-auth" class="auth-wrapper">
     <div class="dex" id="dex" data-estado="reposo" data-activa="login">
       <div class="dex-cuerpo">
-        <!-- Parte superior de la Pokédex: lente + luces -->
         <div class="dex-top">
           <div class="lente" aria-hidden="true"><i></i></div>
           <div class="luces" aria-hidden="true">
@@ -32,7 +28,6 @@
           <span class="dex-sello" aria-hidden="true">KANTO</span>
         </div>
 
-        <!-- "Pantalla" con los formularios -->
         <div class="dex-pantalla">
           <h1 class="auth-title">Pokédex de Kanto</h1>
           <p class="auth-sub">Identifícate, entrenador</p>
@@ -47,7 +42,6 @@
 
           <p id="mensaje-estado" class="alerta info" role="alert" hidden></p>
 
-          <!-- Inicio de sesión -->
           <form id="form-login" class="form-stack" role="tabpanel">
             <div class="field">
               <label for="login-email">Correo electrónico</label>
@@ -65,7 +59,6 @@
             <button type="submit" class="btn-primary">Entrar</button>
           </form>
 
-          <!-- Registro -->
           <form id="form-register" class="form-stack" role="tabpanel" hidden>
             <div class="form-row">
               <div class="field">
@@ -87,11 +80,19 @@
             <div class="field">
               <label for="reg-password">Contraseña</label>
               <div class="pw-wrap">
-                <input type="password" id="reg-password" name="password" placeholder="6 o más"
-                  autocomplete="new-password" minlength="6" maxlength="100" required />
+                <input type="password" id="reg-password" name="password"
+                  placeholder="Mín. 8 con mayúscula, minúscula, número y símbolo"
+                  aria-describedby="reg-requisitos" autocomplete="new-password"
+                  minlength="8" maxlength="100" required />
                 <button type="button" class="pw-toggle" aria-label="Mostrar contraseña" aria-pressed="false">Ver</button>
               </div>
-              <!-- Barra de "PS" que mide la fuerza de la contraseña -->
+              <ul class="pw-requisitos" id="reg-requisitos" aria-label="Requisitos de la contraseña">
+                <li data-requisito="longitud">Mínimo 8 caracteres</li>
+                <li data-requisito="mayuscula">Una letra mayúscula</li>
+                <li data-requisito="minuscula">Una letra minúscula</li>
+                <li data-requisito="digito">Un número</li>
+                <li data-requisito="especial">Un carácter especial</li>
+              </ul>
               <div class="hp" aria-live="polite">
                 <span class="hp-etq">FUERZA</span>
                 <div class="hp-barra"><div class="hp-relleno" id="reg-fuerza" data-nivel="0"></div></div>
@@ -102,7 +103,7 @@
               <label for="reg-confirm">Confirmar contraseña</label>
               <div class="pw-wrap">
                 <input type="password" id="reg-confirm" name="confirm_password" placeholder="Repítela"
-                  autocomplete="new-password" minlength="6" maxlength="100" required />
+                  autocomplete="new-password" minlength="8" maxlength="100" required />
                 <button type="button" class="pw-toggle" aria-label="Mostrar contraseña" aria-pressed="false">Ver</button>
               </div>
               <p class="coincide" id="reg-coincide" aria-live="polite"></p>
@@ -111,7 +112,6 @@
           </form>
         </div>
 
-        <!-- Parte inferior decorativa -->
         <div class="dex-pie" aria-hidden="true">
           <span class="altavoz"><i></i><i></i><i></i><i></i></span>
           <span class="dex-cruz"></span>
@@ -121,7 +121,6 @@
     </div>
   </section>
 
-  <!-- ============ VISTA 2: POST-LOGIN ============ -->
   <section id="vista-principal" class="dashboard" hidden>
     <header class="topbar">
       <div class="marca">
@@ -163,12 +162,10 @@
         </div>
       </div>
 
-      <!-- Contenedor de resultados de la API externa (PokéAPI) -->
       <div id="contenedor-api" class="poke-grid" aria-live="polite"></div>
     </main>
   </section>
 
-  <!-- Ficha de detalle de un Pokémon -->
   <div id="modal-pokemon" class="modal" hidden>
     <div class="modal-fondo" data-cerrar></div>
     <div class="modal-tarjeta" role="dialog" aria-modal="true" aria-labelledby="modal-nombre">
@@ -187,10 +184,8 @@
     </div>
   </div>
 
-  <!-- Botón de ayuda: repite el tutorial de la vista actual -->
   <button id="btn-ayuda" class="btn-ayuda" type="button" aria-label="Ver tutorial" title="Ver tutorial">?</button>
 
-  <!-- Pokéball con física: se arrastra y se lanza -->
   <div id="pokeball-toy" class="pokeball-toy" title="¡Arrástrame y lánzame!"></div>
 
   <script type="module" src="./js/main.js"></script>
