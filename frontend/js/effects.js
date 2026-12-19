@@ -1,26 +1,8 @@
-/**
- * effects.js — Todo lo "visual y con física" de la interfaz de Kanto.
- *
- * Contiene:
- *  1. Escena de fondo (cielo, nubes, colinas, pinos, hierba) con parallax.
- *  2. Partículas en <canvas>: hojas que el mouse empuja como viento,
- *     luciérnagas y ráfagas de chispas al hacer clic.
- *  3. Pokéball "juguete": se arrastra, se lanza, rebota (gravedad + rebote).
- *  4. Inclinación 3D de tarjetas con un resorte (spring) real.
- *  5. Transiciones: lanzamiento de Pokéball (login) e iris (logout).
- *
- * Un único bucle requestAnimationFrame mueve todo, para ahorrar recursos.
- */
-
 const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* ------------------------------------------------------------------ */
-/*  Utilidades                                                         */
-/* ------------------------------------------------------------------ */
 const aleatorio = (min, max) => min + Math.random() * (max - min);
 const limitar = (n, min, max) => Math.min(max, Math.max(min, n));
 
-/** SVG de una Pokéball (se reutiliza en el juguete y en la transición). */
 export function pokeballSVG(clase = "") {
   return `<svg class="${clase}" viewBox="0 0 100 100" aria-hidden="true">
     <circle cx="50" cy="50" r="46" fill="#fff"/>
@@ -33,12 +15,8 @@ export function pokeballSVG(clase = "") {
   </svg>`;
 }
 
-/* ------------------------------------------------------------------ */
-/*  1. ESCENA DE FONDO                                                 */
-/* ------------------------------------------------------------------ */
 let escenaEl = null;
 
-/** Dibuja un pino como polígono SVG (3 pisos de triángulos + tronco). */
 function pino(x, base, alto, ancho, color) {
   const p = (f) => alto * f;
   const a = ancho / 2;
@@ -48,7 +26,6 @@ function pino(x, base, alto, ancho, color) {
   </g>`;
 }
 
-/** Crea una URL de imagen SVG con una hilera de pinos que se repite. */
 function bosqueURI(color, escala, semilla) {
   const w = 260 * escala;
   const h = 150 * escala;
@@ -62,7 +39,6 @@ function bosqueURI(color, escala, semilla) {
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
-/** Mechón de hierba (3 hojas) como imagen SVG. */
 const HIERBA_URI = (() => {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="50" viewBox="0 0 60 50">
     <path d="M6 50 Q8 22 2 6 Q16 20 20 50Z" fill="#3E9B3F"/>
@@ -125,12 +101,9 @@ function construirEscena(el) {
   });
 }
 
-/* ------------------------------------------------------------------ */
-/*  2. PARTÍCULAS (hojas, luciérnagas, chispas)                        */
-/* ------------------------------------------------------------------ */
 let canvas, ctx, dpr = 1, ancho = 0, alto = 0;
 const puntero = { x: -999, y: -999, vx: 0, vy: 0, ultX: 0, ultY: 0, ultT: 0 };
-const mouse = { tx: 0, ty: 0, x: 0, y: 0 }; // parallax suavizado
+const mouse = { tx: 0, ty: 0, x: 0, y: 0 };
 
 const COLORES_HOJA = ["#5CBF47", "#74CB48", "#3E9B3F", "#A7C93A", "#E9C23A"];
 
@@ -144,14 +117,13 @@ class Hoja {
     this.tam = aleatorio(7, 14);
     this.vx = 0;
     this.vy = aleatorio(10, 30);
-    this.caida = aleatorio(28, 62); // velocidad de caída "natural"
+    this.caida = aleatorio(28, 62);
     this.fase = aleatorio(0, Math.PI * 2);
     this.frec = aleatorio(0.8, 1.8);
     this.rot = aleatorio(0, Math.PI * 2);
     this.color = COLORES_HOJA[(Math.random() * COLORES_HOJA.length) | 0];
   }
   actualizar(dt, t) {
-    // Viento del mouse: empuja a las hojas cercanas en la dirección del cursor
     const dx = this.x - puntero.x;
     const dy = this.y - puntero.y;
     const d = Math.hypot(dx, dy);
@@ -160,7 +132,6 @@ class Hoja {
       this.vx += puntero.vx * f * 1.5 * dt;
       this.vy += puntero.vy * f * 1.5 * dt;
     }
-    // Balanceo natural + caída hacia su velocidad objetivo (con "arrastre" del aire)
     const objVx = Math.sin(t * this.frec + this.fase) * 26;
     this.vx += (objVx - this.vx) * 1.4 * dt;
     this.vy += (this.caida - this.vy) * 1.1 * dt;
@@ -173,7 +144,7 @@ class Hoja {
     c.save();
     c.translate(this.x, this.y);
     c.rotate(this.rot);
-    c.scale(1, 0.55 + 0.45 * Math.abs(Math.cos(this.rot * 1.3))); // "volteo" 3D
+    c.scale(1, 0.55 + 0.45 * Math.abs(Math.cos(this.rot * 1.3)));
     c.fillStyle = this.color;
     c.beginPath();
     c.moveTo(0, -this.tam);
@@ -218,7 +189,6 @@ class Luciernaga {
   }
 }
 
-/** Chispa/hoja que sale al hacer clic: tiene gravedad real y se desvanece. */
 class Chispa {
   constructor(x, y) {
     const ang = aleatorio(-Math.PI, 0) + aleatorio(-0.4, 0.4);
@@ -236,8 +206,8 @@ class Chispa {
     this.vrot = aleatorio(-8, 8);
   }
   actualizar(dt) {
-    this.vy += 620 * dt; // gravedad
-    this.vx *= 1 - 1.4 * dt; // rozamiento con el aire
+    this.vy += 620 * dt;
+    this.vx *= 1 - 1.4 * dt;
     this.x += this.vx * dt;
     this.y += this.vy * dt;
     this.rot += this.vrot * dt;
@@ -287,7 +257,6 @@ function ajustarCanvas() {
   luciernagas.length = nLuc;
 }
 
-/** Lanza una ráfaga de chispas en (x, y). */
 export function rafaga(x, y, n = 16) {
   if (reducido) return;
   for (let i = 0; i < n; i++) chispas.push(new Chispa(x, y));
@@ -300,7 +269,6 @@ function seguirPuntero() {
     (e) => {
       const ahora = performance.now();
       const dtp = Math.max(1, ahora - puntero.ultT) / 1000;
-      // Velocidad del cursor en px/s, suavizada para que el viento no "parpadee"
       const vx = (e.clientX - puntero.ultX) / dtp;
       const vy = (e.clientY - puntero.ultY) / dtp;
       puntero.vx = puntero.vx * 0.6 + limitar(vx, -2500, 2500) * 0.4;
@@ -316,16 +284,12 @@ function seguirPuntero() {
     { passive: true },
   );
 
-  // Clic en una zona "libre" => ráfaga de chispas
   window.addEventListener("pointerdown", (e) => {
     if (e.target.closest("button, a, input, label, .dex, .api-panel, .topbar, .modal, #tour, .pokeball-toy")) return;
     rafaga(e.clientX, e.clientY);
   });
 }
 
-/* ------------------------------------------------------------------ */
-/*  3. POKÉBALL CON FÍSICA                                             */
-/* ------------------------------------------------------------------ */
 const bola = {
   el: null, giro: null,
   R: 28, x: 0, y: 0, vx: 0, vy: 0, ang: 0, av: 0,
@@ -339,7 +303,6 @@ function iniciarBola(el) {
   el.innerHTML = `<div class="pb-giro">${pokeballSVG()}</div>`;
   bola.giro = el.firstElementChild;
   bola.R = el.offsetWidth ? el.offsetWidth / 2 : 28;
-  // Cae desde arriba al cargar la página (demostración de la física)
   bola.x = Math.max(10, window.innerWidth - 110);
   bola.y = -80;
   bola.vx = -120;
@@ -378,12 +341,10 @@ function iniciarBola(el) {
     const b = m[m.length - 1];
     const dt = (b.t - a.t) / 1000;
     if (bola.movido < 6 && performance.now() - bola.inicio < 300) {
-      // Un toque: la bola salta
       bola.vy = -950;
       bola.vx = aleatorio(-260, 260);
       rafaga(bola.x + bola.R, bola.y + bola.R, 8);
     } else if (dt > 0.005) {
-      // Al soltar, la velocidad del gesto se convierte en velocidad de lanzamiento
       bola.vx = limitar((b.x - a.x) / dt, -3600, 3600);
       bola.vy = limitar((b.y - a.y) / dt, -3600, 3600);
     }
@@ -408,7 +369,7 @@ function actualizarBola(dt) {
       b.y = suelo;
       if (b.vy > 220) b.squash = limitar(b.vy / 2600, 0.08, 0.32);
       b.vy = Math.abs(b.vy) > 170 ? -b.vy * REBOTE : 0;
-      b.vx *= Math.pow(0.45, dt * 4); // rozamiento al rodar
+      b.vx *= Math.pow(0.45, dt * 4);
       if (Math.abs(b.vx) < 4) b.vx = 0;
     }
     if (b.y < 0) { b.y = 0; b.vy = Math.abs(b.vy) * REBOTE; }
@@ -416,7 +377,6 @@ function actualizarBola(dt) {
     if (b.x > derecha) { b.x = derecha; b.vx = -Math.abs(b.vx) * REBOTE; }
 
     const enSuelo = b.y >= suelo - 0.5 && b.vy === 0;
-    // En el suelo rueda sin deslizar: velocidad angular = v / radio
     const objetivo = enSuelo ? b.vx / b.R : b.av * 0.995;
     b.av += (objetivo - b.av) * Math.min(1, dt * 12);
     b.ang += b.av * dt;
@@ -425,7 +385,7 @@ function actualizarBola(dt) {
     b.y = limitar(b.y, 0, suelo);
     b.av *= 0.9;
   }
-  b.squash *= Math.pow(0.002, dt); // el aplastamiento se recupera rápido
+  b.squash *= Math.pow(0.002, dt);
   const sy = 1 - b.squash;
   const sx = 1 + b.squash * 0.9;
   b.el.style.transform = `translate3d(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px,0) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
@@ -433,26 +393,21 @@ function actualizarBola(dt) {
   b.el.style.transformOrigin = "50% 100%";
 }
 
-/* ------------------------------------------------------------------ */
-/*  4. INCLINACIÓN 3D CON RESORTE (tarjetas)                           */
-/* ------------------------------------------------------------------ */
-// Cada tarjeta guarda su estado; solo las "activas" se integran en el bucle.
 const resortes = new Set();
-const K = 190; // rigidez del resorte
-const C = 11; // amortiguación (menor que el crítico => rebota un poco)
+const K = 190;
+const C = 11;
 
 function nuevoEje(valor = 0) {
   return { x: valor, v: 0, obj: valor };
 }
 
-/** Activa la inclinación 3D con física de resorte en una tarjeta. */
 export function activarInclinacion(el) {
   if (reducido) return;
   const e = { el, rx: nuevoEje(), ry: nuevoEje(), sc: nuevoEje(1), gx: 50, gy: 50 };
   el.addEventListener("pointermove", (ev) => {
     if (ev.pointerType === "touch") return;
     const r = el.getBoundingClientRect();
-    const px = (ev.clientX - r.left) / r.width; // 0..1
+    const px = (ev.clientX - r.left) / r.width;
     const py = (ev.clientY - r.top) / r.height;
     e.ry.obj = (px - 0.5) * 22;
     e.rx.obj = -(py - 0.5) * 22;
@@ -465,7 +420,7 @@ export function activarInclinacion(el) {
     e.rx.obj = 0;
     e.ry.obj = 0;
     e.sc.obj = 1;
-    resortes.add(e); // al soltarla, vuelve con un pequeño "rebote"
+    resortes.add(e);
   });
 }
 
@@ -496,14 +451,6 @@ function integrarResortes(dt) {
   });
 }
 
-/* ------------------------------------------------------------------ */
-/*  5. TRANSICIONES                                                    */
-/* ------------------------------------------------------------------ */
-
-/**
- * Lanza una Pokéball en arco, se agita, se abre con un destello y revela
- * la nueva vista. `alMedio` se ejecuta en el pico del destello.
- */
 export function lanzarPokeball(alMedio) {
   return new Promise((resolver) => {
     if (reducido) {
@@ -527,7 +474,7 @@ export function lanzarPokeball(alMedio) {
     for (let i = 0; i <= N; i++) {
       const t = i / N;
       const x = x0 + (x1 - x0) * t;
-      const y = y0 + (y1 - y0) * t - Math.sin(Math.PI * t) * H * 0.38; // parábola
+      const y = y0 + (y1 - y0) * t - Math.sin(Math.PI * t) * H * 0.38;
       frames.push({
         transform: `translate(${x}px,${y}px) rotate(${t * 1080}deg) scale(${0.5 + 0.7 * t})`,
         offset: t,
@@ -575,7 +522,6 @@ export function lanzarPokeball(alMedio) {
   });
 }
 
-/** Transición "iris" (círculo que se cierra y se abre) para cerrar sesión. */
 export function transicionIris(alMedio) {
   return new Promise((resolver) => {
     if (reducido) {
@@ -605,27 +551,21 @@ export function transicionIris(alMedio) {
   });
 }
 
-/* ------------------------------------------------------------------ */
-/*  BUCLE PRINCIPAL                                                    */
-/* ------------------------------------------------------------------ */
 let ultimo = 0;
 function bucle(ahora) {
   const dt = Math.min(0.05, (ahora - ultimo) / 1000 || 0.016);
   ultimo = ahora;
   const t = ahora / 1000;
 
-  // Parallax suavizado del fondo
   mouse.x += (mouse.tx - mouse.x) * Math.min(1, dt * 4);
   mouse.y += (mouse.ty - mouse.y) * Math.min(1, dt * 4);
   if (escenaEl) {
     escenaEl.style.setProperty("--mx", mouse.x.toFixed(3));
     escenaEl.style.setProperty("--my", mouse.y.toFixed(3));
   }
-  // El viento del cursor se apaga solo si el mouse se queda quieto
   puntero.vx *= Math.pow(0.02, dt);
   puntero.vy *= Math.pow(0.02, dt);
 
-  // Partículas
   if (!reducido) {
     ctx.clearRect(0, 0, ancho, alto);
     luciernagas.forEach((l) => { l.actualizar(dt, t); l.dibujar(ctx); });
@@ -643,7 +583,6 @@ function bucle(ahora) {
   requestAnimationFrame(bucle);
 }
 
-/** Punto de entrada: arranca todos los efectos. */
 export function iniciarEfectos({ escena, lienzo, pokeball }) {
   canvas = lienzo;
   ctx = canvas.getContext("2d");

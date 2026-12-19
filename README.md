@@ -45,8 +45,9 @@ API de autenticación con FastAPI y una interfaz web inspirada en la Pokédex, q
 
 **Cuenta de entrenador**
 - Registro e inicio de sesión contra la API propia.
-- Validaciones en frontend y backend: campos obligatorios, formato de correo, longitud de nombre/apellido/contraseña, coincidencia de contraseña y correo no duplicado.
-- Medidor de fuerza de la contraseña y aviso de coincidencia en tiempo real.
+- Validaciones en frontend y backend: campos obligatorios, formato de correo, longitud de nombre/apellido, coincidencia de contraseña y correo no duplicado.
+- Contraseñas almacenadas con **Argon2id** y sal aleatoria (nunca en texto plano).
+- Indicador de requisitos y medidor de fuerza de la contraseña en tiempo real.
 - Luces y lente de la Pokédex que reaccionan a la carga, el error y el éxito.
 - Conexión al backend mediante ruta relativa (`/api/v1/auth`), por lo que funciona desde `127.0.0.1`, `localhost`, otra IP/puerto o detrás de un proxy.
 
@@ -107,7 +108,7 @@ La aplicación está publicada en Vercel.
 Para el despliegue se usan dos archivos en la raíz:
 
 - `app.py`: punto de entrada que Vercel detecta; importa la app de `backend/main.py`.
-- `requirements.txt`: copia de `backend/requirements.txt`. Si cambia el original, hay que actualizar esta copia.
+- `requirements.txt`: incluye `-r backend/requirements.txt`, así que reutiliza las dependencias del backend sin duplicar la lista.
 
 > [!NOTE]
 > Los usuarios se guardan en la memoria del servidor. En Vercel una cuenta puede desaparecer en cualquier momento, porque las instancias se reinician o se crean otras nuevas. La ejecución local conserva las cuentas mientras el servidor siga encendido.
@@ -119,12 +120,23 @@ Para el despliegue se usan dos archivos en la raíz:
 ├── app.py               # punto de entrada para Vercel
 ├── requirements.txt     # dependencias para Vercel
 ├── backend/
-│   ├── main.py          # app FastAPI, CORS, errores 422 y frontend
-│   ├── models.py        # esquemas Pydantic
-│   ├── database.py      # usuarios en memoria
-│   ├── routers/auth.py  # /register y /login
-│   ├── tests/           # pruebas de contrato HTTP
-│   └── requirements.txt
+│   ├── main.py          # app FastAPI: CORS, errores 422, rutas y frontend
+│   ├── requirements.txt
+│   ├── pokedex_api/     # paquete modular de la API
+│   │   ├── core/
+│   │   │   ├── config.py    # título, versión, rutas y CORS
+│   │   │   └── security.py  # política de contraseñas y Argon2id
+│   │   ├── db/
+│   │   │   └── users.py     # usuarios en memoria
+│   │   ├── schemas/
+│   │   │   └── auth.py      # esquemas y validaciones de registro/login
+│   │   ├── services/
+│   │   │   └── auth_service.py # lógica de registro e inicio de sesión
+│   │   └── routers/
+│   │       └── auth.py      # /register y /login
+│   └── tests/           # pruebas de contrato HTTP y de seguridad
+│       ├── test_auth_contract.py
+│       └── test_security.py
 ├── frontend/
 │   ├── index.html
 │   ├── css/styles.css   # tema de Kanto
@@ -150,8 +162,9 @@ Ruta base: `/api/v1/auth`
 **Validaciones**
 - `nombre` y `apellido`: de 2 a 50 caracteres, sin contar espacios en los extremos; un valor formado solo por espacios se rechaza.
 - `email`: formato válido; se normaliza a minúsculas y no admite duplicados (comparación sin distinguir mayúsculas).
-- `password`: de 6 a 100 caracteres en el registro.
+- `password`: de 8 a 100 caracteres en el registro; debe incluir al menos una letra mayúscula, una letra minúscula, un dígito y un carácter especial (símbolo o signo de puntuación; letras como la `ñ`, números y espacios no cuentan como especiales).
 - `confirm_password`: debe coincidir exactamente con `password`; si no, responde `422`.
+- Las contraseñas se guardan con **Argon2id** (sal aleatoria por usuario) y el login las verifica sin comparar texto plano.
 - En el login una contraseña vacía responde `401` (credencial inválida), no `422`.
 - Ninguna respuesta expone contraseñas ni hashes.
 - El frontend consume la API con ruta relativa `/api/v1/auth` y traduce los errores del backend (400, 401, 422) a mensajes legibles en la interfaz.
@@ -164,34 +177,36 @@ B=http://127.0.0.1:8000/api/v1/auth
 
 # Registro
 curl -i -X POST $B/register -H 'Content-Type: application/json' \
-  -d '{"nombre":"Ana","apellido":"Lopez","email":"ana@example.com","password":"secreta123","confirm_password":"secreta123"}'
+  -d '{"nombre":"Ana","apellido":"Lopez","email":"ana@example.com","password":"Secreta123!","confirm_password":"Secreta123!"}'
 
 # Inicio de sesión
 curl -i -X POST $B/login -H 'Content-Type: application/json' \
-  -d '{"email":"ana@example.com","password":"secreta123"}'
+  -d '{"email":"ana@example.com","password":"Secreta123!"}'
 ```
 
 </details>
 
 > [!WARNING]
-> Proyecto académico: usa SHA-256 sin sal, CORS abierto y sesión guardada en `localStorage` sin token del backend. Para producción conviene usar bcrypt o Argon2, limitar los orígenes y manejar sesiones con tokens.
+> Proyecto académico: las contraseñas usan Argon2id, pero el CORS está abierto y la sesión se guarda en `localStorage` sin token del backend. Para producción conviene limitar los orígenes y manejar sesiones con tokens.
 
 ## Verificación de requerimientos
 
 | Requerimiento | Implementación | Estado |
 | --- | --- | --- |
-| Registro con nombre, apellido, correo, contraseña y confirmación | `frontend/index.html`, `frontend/js/main.js`, `backend/models.py`, `POST /api/v1/auth/register` | ✅ |
+| Registro con nombre, apellido, correo, contraseña y confirmación | `frontend/index.html`, `frontend/js/main.js`, `backend/pokedex_api/schemas/auth.py`, `POST /api/v1/auth/register` | ✅ |
+| Política de contraseña en el registro (8+, mayúscula, minúscula, dígito y carácter especial) | `backend/pokedex_api/core/security.py`, `backend/pokedex_api/schemas/auth.py` y `frontend/js/main.js` | ✅ |
+| Almacenamiento seguro de contraseñas | `backend/pokedex_api/core/security.py` (Argon2id con sal y política) | ✅ |
 | Validar coincidencia de contraseñas | `UserRegisterIn.verificar_passwords` (backend) y aviso en vivo en `main.js` (frontend) | ✅ |
-| Validar correo no duplicado | `get_user_by_email` + respuesta `400` en `routers/auth.py` | ✅ |
+| Validar correo no duplicado | `get_user_by_email` + `registrar_usuario` y respuesta `400` en `routers/auth.py` | ✅ |
 | Inicio de sesión contra el backend | `POST /api/v1/auth/login` + `iniciarSesion` en `frontend/js/auth.js` | ✅ |
 | Vista post-login con datos de la API externa | `#vista-principal`, `frontend/js/api.js` consumiendo PokéAPI | ✅ |
 | Buscador funcional en tiempo real | Buscador con debounce de 300 ms: nombre completo, parcial o ID; `buscarPokemonEnTiempoReal` | ✅ |
 | Comunicación frontend–backend | `frontend/js/auth.js` con ruta relativa `/api/v1/auth`, CORS configurado y manejo de errores HTTP/red | ✅ |
-| Estructura, rutas y validaciones en FastAPI | `backend/main.py`, `backend/routers/auth.py`, `backend/models.py`, pruebas de contrato | ✅ |
+| Estructura modular, rutas y validaciones en FastAPI | `backend/pokedex_api/` (`core`, `db`, `schemas`, `services`, `routers`) y pruebas | ✅ |
 
 ### Comprobaciones realizadas
 
-- Pruebas de contrato del backend: **15/15 OK**.
+- Pruebas del backend: **23/23 OK** (18 de contrato HTTP y 5 de seguridad de contraseñas).
 - Verificación manual con Uvicorn y `curl`:
   - `GET /` → `200` con `{"mensaje": "API funcionando correctamente"}`.
   - `GET /app/` → `200` y sirve `index.html`; `GET /app/js/main.js` con tipo `text/javascript`.
@@ -212,7 +227,7 @@ cd backend
 python -m unittest discover -s tests -v
 ```
 
-Resultado esperado: `Ran 15 tests ... OK`.
+Resultado esperado: `Ran 23 tests ... OK`.
 
 ## Créditos
 

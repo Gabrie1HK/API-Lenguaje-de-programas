@@ -1,13 +1,3 @@
-/**
- * main.js — Orquesta la interfaz: vistas, formularios, tarjetas, tutorial.
- *
- * Archivos del frontend:
- *   js/auth.js      -> habla con el backend (registro / login / sesión)
- *   js/api.js       -> habla con PokéAPI (lista y búsqueda)
- *   js/effects.js   -> fondo, partículas, física y transiciones
- *   js/tutorial.js  -> tutorial guiado con el Profesor
- *   js/main.js      -> este archivo: conecta todo lo anterior con el HTML
- */
 import {
   registrarUsuario,
   iniciarSesion,
@@ -24,9 +14,6 @@ import {
 } from "./effects.js";
 import { crearTutorial } from "./tutorial.js";
 
-/* ------------------------------------------------------------------ */
-/*  Referencias al DOM                                                 */
-/* ------------------------------------------------------------------ */
 const $ = (id) => document.getElementById(id);
 const vistaAuth = $("vista-auth");
 const vistaPrincipal = $("vista-principal");
@@ -53,11 +40,9 @@ const LIMITE_INICIAL = 20;
 const TOTAL_KANTO = 151;
 
 let debounceId = null;
+// Descarta respuestas viejas si ya hay otra búsqueda en curso.
 let secuenciaBusqueda = 0;
 
-/* ------------------------------------------------------------------ */
-/*  Datos de apoyo: tipos (colores oficiales del kit) y estadísticas   */
-/* ------------------------------------------------------------------ */
 const TIPOS = {
   normal: ["Normal", "#AAA67F"], fire: ["Fuego", "#F57D31"], water: ["Agua", "#6493EB"],
   electric: ["Eléctrico", "#F9CF30"], grass: ["Planta", "#74CB48"], ice: ["Hielo", "#9AD6DF"],
@@ -75,7 +60,6 @@ function infoTipo(tipo) {
   return TIPOS[tipo] || [tipo || "???", "#AAA67F"];
 }
 
-/** Texto blanco u oscuro según el brillo del color de fondo. */
 function colorTexto(hex) {
   const n = parseInt(hex.slice(1), 16);
   const lum = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
@@ -84,35 +68,25 @@ function colorTexto(hex) {
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
-/* ------------------------------------------------------------------ */
-/*  Almacenamiento (solo para recordar qué tutoriales ya se vieron)    */
-/* ------------------------------------------------------------------ */
 function leerFlag(clave) {
   try { return localStorage.getItem(clave) === "1"; } catch { return false; }
 }
 function guardarFlag(clave) {
-  try { localStorage.setItem(clave, "1"); } catch { /* sin acceso: se ignora */ }
+  try { localStorage.setItem(clave, "1"); } catch {}
 }
 
-/* ------------------------------------------------------------------ */
-/*  Estado visual de la Pokédex (luces y lente)                        */
-/* ------------------------------------------------------------------ */
 let tDex = null;
-/** estado: "reposo" | "carga" | "error" | "exito". */
 function estadoDex(estado, volverMs = 0) {
   dex.dataset.estado = estado;
   clearTimeout(tDex);
   if (volverMs) tDex = setTimeout(() => (dex.dataset.estado = "reposo"), volverMs);
   if (estado === "error") {
     dex.classList.remove("sacude");
-    void dex.offsetWidth; // reinicia la animación
+    void dex.offsetWidth;
     dex.classList.add("sacude");
   }
 }
 
-/* ------------------------------------------------------------------ */
-/*  Mensajes y pestañas                                                */
-/* ------------------------------------------------------------------ */
 function mostrarMensaje(texto, tipo = "info") {
   if (!texto) {
     mensajeEstado.textContent = "";
@@ -132,14 +106,11 @@ function cambiarPestana(vista) {
   tabRegister.classList.toggle("active", !esLogin);
   tabLogin.setAttribute("aria-selected", String(esLogin));
   tabRegister.setAttribute("aria-selected", String(!esLogin));
-  tabs.dataset.activa = vista; // el indicador deslizante se mueve con CSS
+  tabs.dataset.activa = vista;
   dex.dataset.activa = vista;
   mostrarMensaje("");
 }
 
-/* ------------------------------------------------------------------ */
-/*  Extras del formulario: ver contraseña, fuerza y coincidencia       */
-/* ------------------------------------------------------------------ */
 document.querySelectorAll(".pw-toggle").forEach((boton) => {
   boton.addEventListener("click", () => {
     const input = boton.parentElement.querySelector("input");
@@ -151,17 +122,18 @@ document.querySelectorAll(".pw-toggle").forEach((boton) => {
   });
 });
 
-/** Puntúa la contraseña de 0 a 4 (solo orientativo; el servidor valida). */
-function nivelPassword(pw) {
-  if (!pw) return 0;
-  let puntos = 0;
-  if (pw.length >= 6) puntos++;
-  if (pw.length >= 10) puntos++;
-  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) puntos++;
-  if (/\d/.test(pw)) puntos++;
-  if (/[^A-Za-z0-9]/.test(pw)) puntos++;
-  return Math.max(1, Math.min(4, Math.round((puntos * 4) / 5)));
-}
+// Mismas reglas de contraseña que valida el backend.
+const REQUISITOS_PASSWORD = {
+  longitud: { texto: "mínimo 8 caracteres", prueba: (pw) => pw.length >= 8 },
+  mayuscula: { texto: "una letra mayúscula", prueba: (pw) => /\p{Lu}/u.test(pw) },
+  minuscula: { texto: "una letra minúscula", prueba: (pw) => /\p{Ll}/u.test(pw) },
+  digito: { texto: "un número", prueba: (pw) => /\p{Nd}/u.test(pw) },
+  especial: {
+    texto: "un carácter especial",
+    prueba: (pw) => /[^\p{L}\p{N}\s]/u.test(pw),
+  },
+};
+const TOTAL_REQUISITOS = Object.keys(REQUISITOS_PASSWORD).length;
 const ETIQUETAS_FUERZA = ["", "Débil", "Regular", "Buena", "¡Fuerte!"];
 
 const regPassword = $("reg-password");
@@ -169,8 +141,34 @@ const regConfirm = $("reg-confirm");
 const regFuerza = $("reg-fuerza");
 const regFuerzaTexto = $("reg-fuerza-texto");
 const regCoincide = $("reg-coincide");
+const itemsRequisitos = [...document.querySelectorAll("#reg-requisitos [data-requisito]")];
+
+function requisitosFaltantes(pw) {
+  return Object.entries(REQUISITOS_PASSWORD)
+    .filter(([, requisito]) => !requisito.prueba(pw))
+    .map(([id]) => id);
+}
+
+function actualizarRequisitos() {
+  const pw = regPassword.value;
+  itemsRequisitos.forEach((item) => {
+    const cumple = REQUISITOS_PASSWORD[item.dataset.requisito].prueba(pw);
+    item.classList.toggle("cumple", cumple);
+  });
+}
+
+function nivelPassword(pw) {
+  if (!pw) return 0;
+  const faltantes = requisitosFaltantes(pw);
+  if (faltantes.length > 0) {
+    const cumplidos = TOTAL_REQUISITOS - faltantes.length;
+    return Math.max(1, Math.min(2, Math.round((cumplidos * 2) / TOTAL_REQUISITOS)));
+  }
+  return pw.length >= 12 ? 4 : 3;
+}
 
 function actualizarFuerza() {
+  actualizarRequisitos();
   const nivel = nivelPassword(regPassword.value);
   regFuerza.dataset.nivel = nivel;
   regFuerzaTexto.textContent = ETIQUETAS_FUERZA[nivel];
@@ -188,18 +186,12 @@ function actualizarCoincidencia() {
 regPassword.addEventListener("input", () => { actualizarFuerza(); actualizarCoincidencia(); });
 regConfirm.addEventListener("input", actualizarCoincidencia);
 
-// La lente brilla más mientras el usuario escribe
 dex.addEventListener("focusin", (e) => { if (e.target.matches("input")) dex.dataset.foco = "1"; });
 dex.addEventListener("focusout", () => { delete dex.dataset.foco; });
-// Si el navegador rechaza un campo (vacío, correo inválido...) la Pokédex se sacude
 [formLogin, formRegister].forEach((f) =>
   f.addEventListener("invalid", () => estadoDex("error", 900), true),
 );
 
-/* ------------------------------------------------------------------ */
-/*  Tarjeta de usuario y avatar                                        */
-/* ------------------------------------------------------------------ */
-// Retratos del sprite sheet que se usan como avatar (el 9 es el Profesor)
 const AVATARES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 13, 14, 15];
 
 function avatarDe(usuario) {
@@ -211,9 +203,6 @@ function avatarDe(usuario) {
   avatarUsuario.style.setProperty("--af", Math.floor(n / 4));
 }
 
-/* ------------------------------------------------------------------ */
-/*  Resultados de la API: carga, errores y tarjetas                    */
-/* ------------------------------------------------------------------ */
 function mostrarEstadoContenedor(texto, tipo = "info") {
   contenedorApi.replaceChildren();
   contador.textContent = "";
@@ -236,7 +225,7 @@ function mostrarCarga(texto) {
   contenedorApi.appendChild(caja);
 }
 
-/** Construye la tarjeta de un Pokémon (sin innerHTML: los datos van como texto). */
+// Se usa textContent para evitar inyección de HTML.
 function crearTarjeta(pokemon, indice) {
   const [, colorPrincipal] = infoTipo(pokemon.tipos[0]);
   const tarjeta = document.createElement("article");
@@ -261,7 +250,6 @@ function crearTarjeta(pokemon, indice) {
 
   if (pokemon.imagen) {
     const imagen = document.createElement("img");
-    // Mientras carga se ve como una silueta ("¿Quién es ese Pokémon?")
     imagen.addEventListener("load", () => imagen.classList.add("revelada"));
     imagen.addEventListener("error", () => imagen.classList.add("revelada"));
     imagen.alt = `Imagen de ${pokemon.nombre}`;
@@ -293,7 +281,7 @@ function crearTarjeta(pokemon, indice) {
       abrirModal(pokemon, tarjeta);
     }
   });
-  activarInclinacion(tarjeta); // inclinación 3D con resorte
+  activarInclinacion(tarjeta);
   return tarjeta;
 }
 
@@ -334,9 +322,6 @@ function renderizarPokemon(lista, { salvaje = false } = {}) {
   }
 }
 
-/* ------------------------------------------------------------------ */
-/*  Ficha de detalle (modal)                                           */
-/* ------------------------------------------------------------------ */
 let focoAntesModal = null;
 
 function abrirModal(pokemon, origen) {
@@ -387,7 +372,6 @@ function abrirModal(pokemon, origen) {
   modal.hidden = false;
   document.body.classList.add("modal-abierto");
   modal.classList.remove("cerrando");
-  // Dos frames después se asigna el ancho para que la barra "se llene" animada
   requestAnimationFrame(() =>
     requestAnimationFrame(() =>
       rellenos.forEach(([el, v], k) => {
@@ -412,10 +396,6 @@ function cerrarModal() {
 modal.addEventListener("click", (e) => { if (e.target.closest("[data-cerrar]")) cerrarModal(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrarModal(); });
 
-/* ------------------------------------------------------------------ */
-/*  Carga y búsqueda en PokéAPI                                        */
-/* ------------------------------------------------------------------ */
-// La "secuencia" descarta respuestas viejas si el usuario ya pidió otra cosa.
 async function cargarPokemonInicial() {
   const secuencia = ++secuenciaBusqueda;
   btnRecargar.disabled = true;
@@ -434,7 +414,7 @@ async function cargarPokemonInicial() {
 
 async function ejecutarBusqueda(termino, opciones = {}) {
   const secuencia = ++secuenciaBusqueda;
-  btnRecargar.disabled = false; // una búsqueda reemplaza cualquier carga en curso
+  btnRecargar.disabled = false;
   mostrarCarga(opciones.textoCarga || `Buscando "${termino}"...`);
   try {
     const lista = await buscarPokemonEnTiempoReal(termino);
@@ -446,7 +426,6 @@ async function ejecutarBusqueda(termino, opciones = {}) {
   }
 }
 
-/** Botón "¡Pokémon salvaje!": uno al azar de los 151 de Kanto. */
 function pokemonSalvaje() {
   clearTimeout(debounceId);
   buscador.value = "";
@@ -457,10 +436,6 @@ function pokemonSalvaje() {
   });
 }
 
-/* ------------------------------------------------------------------ */
-/*  Cambio de vista según haya sesión                                  */
-/* ------------------------------------------------------------------ */
-/** Devuelve la promesa de la carga inicial (o null si no hay sesión). */
 function actualizarVista() {
   const usuario = obtenerSesion();
   document.body.dataset.vista = usuario ? "principal" : "auth";
@@ -476,7 +451,7 @@ function actualizarVista() {
   vistaAuth.hidden = false;
   vistaPrincipal.hidden = true;
   clearTimeout(debounceId);
-  secuenciaBusqueda++; // descarta respuestas en camino
+  secuenciaBusqueda++;
   btnRecargar.disabled = false;
   saludoUsuario.textContent = "";
   emailUsuario.textContent = "";
@@ -493,9 +468,6 @@ function alternarCargaBoton(boton, cargando, textoCarga) {
   boton.textContent = cargando ? textoCarga : boton.dataset.textoOriginal;
 }
 
-/* ------------------------------------------------------------------ */
-/*  Tutoriales                                                         */
-/* ------------------------------------------------------------------ */
 const tutorial = crearTutorial();
 const FLAG_AUTH = "kanto_tour_auth";
 const flagPrincipal = (u) => `kanto_tour_principal_${u.email}`;
@@ -519,7 +491,7 @@ function pasosAuth() {
       selector: "#form-register .form-row",
       antes: () => cambiarPestana("register"),
       texto:
-        "Para registrarte escribe tu nombre y apellido, tu correo, y una contraseña de al menos 6 caracteres. La barra de FUERZA te dice qué tan segura es.",
+        "Para registrarte escribe tu nombre y apellido, tu correo, y una contraseña de al menos 8 caracteres con una mayúscula, una minúscula, un número y un carácter especial. La barra de FUERZA te dice qué tan segura es.",
     },
     {
       selector: "#reg-confirm",
@@ -584,7 +556,6 @@ function pasosPrincipal() {
 
 function lanzarTutorialAuth(forzado = false) {
   if (!forzado && leerFlag(FLAG_AUTH)) return;
-  // Omite pasos cuyo elemento está oculto en esta pantalla (la Pokéball en móvil)
   const pasos = pasosAuth().filter(
     (p) => p.selector !== "#pokeball-toy" || getComputedStyle($("pokeball-toy")).display !== "none",
   );
@@ -616,16 +587,22 @@ btnAyuda.addEventListener("click", () => {
   else lanzarTutorialAuth(true);
 });
 
-/* ------------------------------------------------------------------ */
-/*  Eventos de formularios                                             */
-/* ------------------------------------------------------------------ */
 tabLogin.addEventListener("click", () => cambiarPestana("login"));
 tabRegister.addEventListener("click", () => cambiarPestana("register"));
 
-// Registro: POST /api/v1/auth/register
 formRegister.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!formRegister.checkValidity()) return;
+  const faltantes = requisitosFaltantes(regPassword.value);
+  if (faltantes.length > 0) {
+    const detalle = faltantes
+      .map((id) => REQUISITOS_PASSWORD[id].texto)
+      .join(", ");
+    mostrarMensaje(`La contraseña debe incluir: ${detalle}.`, "error");
+    estadoDex("error", 1400);
+    regPassword.focus();
+    return;
+  }
   const boton = formRegister.querySelector('button[type="submit"]');
   alternarCargaBoton(boton, true, "Registrando...");
   mostrarMensaje("Registrando usuario...", "info");
@@ -655,7 +632,6 @@ formRegister.addEventListener("submit", async (e) => {
   }
 });
 
-// Inicio de sesión: POST /api/v1/auth/login
 formLogin.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!formLogin.checkValidity()) return;
@@ -671,7 +647,6 @@ formLogin.addEventListener("submit", async (e) => {
     formLogin.reset();
     mostrarMensaje("");
     estadoDex("exito");
-    // Se lanza la Pokéball y, en el pico del destello, se cambia de vista
     let carga = null;
     await lanzarPokeball(() => { carga = actualizarVista(); });
     if (carga) await carga;
@@ -684,7 +659,6 @@ formLogin.addEventListener("submit", async (e) => {
   }
 });
 
-// Cierre de sesión (solo en el navegador): transición de iris
 $("btn-logout").addEventListener("click", async () => {
   await transicionIris(() => {
     cerrarSesion();
@@ -694,7 +668,6 @@ $("btn-logout").addEventListener("click", async () => {
   });
 });
 
-// Búsqueda en tiempo real: espera 300 ms tras la última tecla
 buscador.addEventListener("input", () => {
   const termino = buscador.value;
   clearTimeout(debounceId);
@@ -711,9 +684,6 @@ btnRecargar.addEventListener("click", () => {
 });
 btnSalvaje.addEventListener("click", pokemonSalvaje);
 
-/* ------------------------------------------------------------------ */
-/*  Arranque                                                           */
-/* ------------------------------------------------------------------ */
 iniciarEfectos({
   escena: $("escena"),
   lienzo: $("fx"),
@@ -724,10 +694,8 @@ cambiarPestana("login");
 const cargaInicial = actualizarVista();
 
 if (cargaInicial) {
-  // Ya había una sesión guardada
   cargaInicial.then(() => setTimeout(() => lanzarTutorialPrincipal(false), 700));
 } else if (!leerFlag(FLAG_AUTH)) {
-  // Primera visita: el Profesor aparece solo y el botón "?" llama la atención
   btnAyuda.classList.add("llamativo");
   setTimeout(() => lanzarTutorialAuth(false), 1400);
 }
