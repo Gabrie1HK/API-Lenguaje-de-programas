@@ -1,13 +1,8 @@
-// Ruta relativa: el frontend se sirve desde el mismo FastAPI (/app/), así que
-// funciona con 127.0.0.1, localhost, otra IP/puerto o detrás de un proxy.
 const API_AUTH_URL = "/api/v1/auth";
 const SESSION_KEY = "usuario_sesion";
 const MENSAJE_SIN_CONEXION =
   "No se pudo conectar con el servidor. Verifica que el backend de FastAPI esté en ejecución.";
 
-/**
- * Extrae un mensaje legible de los errores de FastAPI (400, 401 o 422 de Pydantic).
- */
 function extraerMensajeError(data, fallback) {
   if (!data || !data.detail) return fallback;
   if (typeof data.detail === "string") return data.detail;
@@ -20,10 +15,6 @@ function extraerMensajeError(data, fallback) {
   return fallback;
 }
 
-/**
- * Lee el cuerpo JSON de una respuesta sin romper la app si el servidor no
- * devuelve JSON (por ejemplo, un 500 en HTML o un proxy intermedio).
- */
 async function leerJson(response) {
   try {
     return await response.json();
@@ -32,10 +23,6 @@ async function leerJson(response) {
   }
 }
 
-/**
- * Realiza la petición y traduce fallos de red, respuestas no JSON y errores
- * HTTP en mensajes amigables para la interfaz.
- */
 async function peticion(url, opciones) {
   let response;
   try {
@@ -59,28 +46,20 @@ async function peticion(url, opciones) {
   return data;
 }
 
-/**
- * Registra un nuevo usuario en POST /api/v1/auth/register
- */
-export async function registrarUsuario(datosRegistro) {
-  const data = await peticion(`${API_AUTH_URL}/register`, {
+function postJson(ruta, datos) {
+  return peticion(`${API_AUTH_URL}${ruta}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(datosRegistro),
+    body: JSON.stringify(datos),
   });
-
-  return data; // Retorna UserOut: { id, nombre, apellido, email }
 }
 
-/**
- * Inicia sesión en POST /api/v1/auth/login y guarda la sesión localmente
- */
+export function registrarUsuario(datosRegistro) {
+  return postJson("/register", datosRegistro);
+}
+
 export async function iniciarSesion(credenciales) {
-  const data = await peticion(`${API_AUTH_URL}/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(credenciales),
-  });
+  const data = await postJson("/login", credenciales);
 
   if (!data.usuario) {
     throw new Error("El servidor no devolvió los datos del usuario.");
@@ -89,17 +68,12 @@ export async function iniciarSesion(credenciales) {
   try {
     localStorage.setItem(SESSION_KEY, JSON.stringify(data.usuario));
   } catch {
-    // El login fue correcto aunque el navegador no permita persistir la sesión.
     console.warn("No se pudo guardar la sesión en localStorage.");
   }
 
-  return data; // Retorna { mensaje, usuario }
+  return data;
 }
 
-/**
- * Devuelve el usuario guardado o null si no hay sesión o los datos están
- * corruptos (en ese caso limpia la entrada inválida).
- */
 export function obtenerSesion() {
   let raw;
   try {
@@ -125,13 +99,11 @@ export function obtenerSesion() {
     try {
       localStorage.removeItem(SESSION_KEY);
     } catch {
-      // Sin acceso a localStorage: se ignora y se trata como sesión ausente.
     }
     return null;
   }
 }
 
-/** Borra la sesión guardada en el navegador. */
 export function cerrarSesion() {
   try {
     localStorage.removeItem(SESSION_KEY);

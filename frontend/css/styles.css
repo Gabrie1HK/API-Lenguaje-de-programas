@@ -1,12 +1,3 @@
-/* =====================================================================
-   POKÉDEX DE KANTO — estilos
-   Paleta tomada del kit "Pokédex Community": rojo identidad #DC0A2D,
-   tinta #1D1D1D, gris #EFEFEF y los colores oficiales de cada tipo.
-   Se añaden verdes de Bosque Verde y azules de Pueblo Paleta.
-   Tipografías: Poppins (kit) + Press Start 2P (toque retro de los juegos).
-   ===================================================================== */
-
-/* ---------- Fuentes locales (no dependen de internet) ---------- */
 @font-face { font-family: "Poppins"; font-weight: 400; font-display: swap;
   src: url("../assets/fonts/poppins-latin-400-normal.woff2") format("woff2"); }
 @font-face { font-family: "Poppins"; font-weight: 500; font-display: swap;
@@ -18,7 +9,6 @@
 @font-face { font-family: "Press Start 2P"; font-weight: 400; font-display: swap;
   src: url("../assets/fonts/press-start-2p-latin-400-normal.woff2") format("woff2"); }
 
-/* ---------- Variables ---------- */
 :root {
   --red: #DC0A2D;
   --red-light: #FF3B5C;
@@ -58,16 +48,12 @@ button { font-family: inherit; }
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
-/* =====================================================================
-   ESCENA DE FONDO
-   ===================================================================== */
 #escena {
   position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
   background: linear-gradient(to bottom, var(--sky-top) 0%, #8ED3F7 42%, #CDEFFF 74%, #EAF9E0 100%);
 }
 #fx { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
 
-/* Cada capa se desplaza según el mouse (--mx/--my) con distinta profundidad (--prof) */
 .capa {
   position: absolute; inset: 0 -90px;
   transform: translate3d(calc(var(--mx, 0) * var(--prof, 0) * 1px), calc(var(--my, 0) * var(--prof, 0) * .35px), 0);
@@ -122,17 +108,11 @@ button { font-family: inherit; }
   to   { transform: rotate(5deg) skewX(3deg); }
 }
 
-/* =====================================================================
-   ANIMACIONES COMUNES
-   ===================================================================== */
 @keyframes parpadeo { 50% { opacity: .25; } }
 @keyframes giro { to { transform: rotate(360deg); } }
 @keyframes pop-alerta { from { opacity: 0; transform: translateY(-8px) scale(.94); } }
 @keyframes entra-form { from { opacity: 0; transform: translateX(16px); } }
 
-/* =====================================================================
-   VISTA 1: AUTENTICACIÓN — la Pokédex como dispositivo
-   ===================================================================== */
 .auth-wrapper {
   position: relative; z-index: 2; min-height: 100svh;
   display: grid; place-items: center; padding: 28px 16px 130px;
@@ -146,7 +126,7 @@ button { font-family: inherit; }
   to   { opacity: 1; transform: none; }
 }
 @keyframes flota { 50% { translate: 0 -7px; } }
-/* Al acercar el mouse o escribir, la Pokédex se queda quieta (más fácil de usar) */
+
 .dex:hover, .dex:focus-within { animation-play-state: running, paused; }
 
 .dex-cuerpo {
@@ -170,7 +150,6 @@ button { font-family: inherit; }
 
 .dex-top { display: flex; align-items: center; gap: 16px; padding: 16px 22px 14px; border-bottom: 4px solid var(--red-edge); }
 
-/* Lente azul de la Pokédex (también se usa en la barra superior) */
 .lente {
   position: relative; flex: none; width: 64px; height: 64px; border-radius: 50%;
   background: radial-gradient(circle at 34% 30%, #fff 0 7%, #c6e9ff 8% 20%, var(--lens) 46%, #1366b8 100%);
@@ -195,7 +174,6 @@ button { font-family: inherit; }
 .luz.g { background: #2f9a4a; animation: parpadeo 3.2s infinite; }
 .dex-sello { margin-left: auto; font: 400 .7rem var(--font-px); color: #fff; text-shadow: 2px 2px 0 var(--red-dark); letter-spacing: .08em; }
 
-/* Estados: carga (amarillo parpadea), error (rojo + lente roja), éxito (verde) */
 .dex[data-estado="carga"] .luz.y { background: #ffe066; box-shadow: 0 0 12px #ffd23f; animation: parpadeo .35s steps(2) infinite; }
 .dex[data-estado="carga"] .lente { animation-duration: .6s; }
 .dex[data-estado="error"] .luz.r { background: #ff3030; box-shadow: 0 0 14px #ff0000; animation: parpadeo .22s steps(2) 6; }
@@ -203,7 +181,6 @@ button { font-family: inherit; }
 .dex[data-estado="exito"] .luz.g { background: #39ff6a; box-shadow: 0 0 14px #22ee55; animation: none; }
 .dex[data-foco="1"] .lente { box-shadow: 0 0 0 4px var(--red-edge), 0 0 38px 14px rgba(58, 168, 255, .95), inset 0 -7px 12px rgba(0, 0, 0, .35); }
 
-/* "Pantalla" */
 .dex-pantalla {
   margin: 18px 18px 8px; padding: 18px 18px 22px; background: var(--cream);
   border: 4px solid #333; border-radius: 16px;
@@ -212,7 +189,6 @@ button { font-family: inherit; }
 .auth-title { margin: 0; font: 400 1.05rem/1.4 var(--font-px); text-align: center; color: var(--ink); }
 .auth-sub { margin: 6px 0 0; text-align: center; font: 500 .85rem var(--font-ui); color: var(--gray); }
 
-/* Pestañas con indicador deslizante */
 .tabs {
   position: relative; display: grid; grid-template-columns: 1fr 1fr; margin: 16px 0 14px; padding: 4px;
   background: #ECE4BE; border: 3px solid var(--ink); border-radius: 14px;
@@ -231,7 +207,6 @@ button { font-family: inherit; }
 .tab-btn:not(.active):hover { transform: translateY(-1px); }
 .tab-btn:focus-visible, .btn-primary:focus-visible, .pw-toggle:focus-visible { outline: 3px solid var(--lens); outline-offset: 2px; }
 
-/* Mensajes (estilo cuadro de diálogo) */
 .alerta {
   position: relative; margin: 0 0 14px; padding: 10px 14px 10px 42px; background: #fff;
   border: 3px solid var(--ink); border-radius: 12px; font: 600 .85rem/1.4 var(--font-ui);
@@ -246,7 +221,6 @@ button { font-family: inherit; }
 .alerta.error   { --c: #FF3B4E; background: #FFECEE; }
 .aviso-grid { grid-column: 1 / -1; margin: 0; }
 
-/* Formularios */
 .form-stack { display: grid; gap: 14px; animation: entra-form .4s var(--spring); }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .field { display: grid; gap: 6px; min-width: 0; }
@@ -270,7 +244,6 @@ button { font-family: inherit; }
 }
 .pw-toggle:hover { background: #fff; transform: scale(1.06); }
 
-/* Barra de "PS" = fuerza de la contraseña */
 .hp { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
 .hp-etq { padding: 3px 5px; border-radius: 4px; background: var(--ink); color: var(--sun); font: 400 .5rem var(--font-px); }
 .hp-barra { flex: 1; height: 12px; border: 3px solid var(--ink); border-radius: 8px; background: #fff; overflow: hidden; }
@@ -280,11 +253,17 @@ button { font-family: inherit; }
 .hp-relleno[data-nivel="3"] { width: 75%; background: #9AD13A; }
 .hp-relleno[data-nivel="4"] { width: 100%; background: #3EC65A; }
 .hp-texto { min-width: 56px; text-align: right; font: 600 .72rem var(--font-ui); }
+.pw-requisitos {
+  display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 2px 0 0; padding: 0;
+  list-style: none; font: 500 .68rem var(--font-ui); color: var(--gray);
+}
+.pw-requisitos li::before { content: "○ "; font-weight: 700; }
+.pw-requisitos li.cumple { color: var(--grass-dark); }
+.pw-requisitos li.cumple::before { content: "● "; }
 .coincide { margin: 0; min-height: 1.1em; font: 600 .75rem var(--font-ui); }
 .coincide.ok { color: #1f8a3c; }
 .coincide.mal { color: var(--red-dark); }
 
-/* Botón principal (estilo Pokéball) */
 .btn-primary {
   position: relative; overflow: hidden; margin-top: 4px; padding: 13px 16px; cursor: pointer;
   border: 3px solid var(--ink); border-radius: 14px; color: #fff; font: 700 1rem var(--font-ui);
@@ -305,7 +284,6 @@ button { font-family: inherit; }
   background: linear-gradient(#fff 0 42%, var(--ink) 42% 58%, #fff 58%); animation: giro .7s linear infinite;
 }
 
-/* Parte inferior decorativa */
 .dex-pie { display: flex; align-items: center; justify-content: space-between; padding: 6px 28px 20px; }
 .altavoz { display: flex; gap: 6px; }
 .altavoz i { width: 6px; height: 28px; border-radius: 4px; background: var(--red-edge); box-shadow: inset 0 2px 0 rgba(0, 0, 0, .3); }
@@ -318,9 +296,6 @@ button { font-family: inherit; }
 .dex-botones b { width: 22px; height: 22px; border-radius: 50%; background: #2a2a2a; box-shadow: inset 0 3px 0 rgba(255, 255, 255, .25), 0 3px 0 rgba(0, 0, 0, .35); }
 .dex-botones b:last-child { background: var(--sun); }
 
-/* =====================================================================
-   VISTA 2: POST-LOGIN
-   ===================================================================== */
 .dashboard { position: relative; z-index: 2; min-height: 100svh; padding-bottom: 150px; }
 
 .topbar {
@@ -359,7 +334,6 @@ button { font-family: inherit; }
 .btn-logout:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--ink); background: #FFF0F2; }
 .btn-logout:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
 
-/* Panel con los resultados de la API */
 .api-panel {
   width: min(1120px, calc(100% - 28px)); margin: 28px auto 0; padding: clamp(14px, 3vw, 28px);
   background: rgba(255, 255, 255, .78); backdrop-filter: blur(8px);
@@ -412,7 +386,6 @@ button { font-family: inherit; }
 }
 .btn-salvaje:hover .ico-hierba { animation: mecer .25s ease-in-out infinite alternate; }
 
-/* Tarjetas de Pokémon (diseño del kit: número arriba, arte, nombre sobre gris) */
 .poke-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: 26px 22px; perspective: 1100px; }
 .poke-card {
   position: relative; cursor: pointer; background: #fff; border-radius: 20px;
@@ -464,7 +437,6 @@ button { font-family: inherit; }
 }
 .poke-card:hover .brillo { opacity: 1; }
 
-/* Carga */
 .cargando { grid-column: 1 / -1; display: grid; place-items: center; gap: 22px; padding: 46px 10px; }
 .cargando p { margin: 0; font: 400 .7rem/1.6 var(--font-px); text-align: center; }
 .bola-carga {
@@ -487,9 +459,6 @@ button { font-family: inherit; }
 .encuentro::after { content: " ▼"; color: var(--red); animation: parpadeo .8s steps(2) infinite; }
 @keyframes encuentro { from { opacity: 0; transform: scale(.7) rotate(-2deg); } }
 
-/* =====================================================================
-   FICHA DE DETALLE (modal)
-   ===================================================================== */
 .modal { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; }
 .modal-fondo { position: absolute; inset: 0; background: rgba(10, 20, 40, .68); backdrop-filter: blur(4px); animation: aparece .25s; }
 @keyframes aparece { from { opacity: 0; } }
@@ -537,9 +506,6 @@ button { font-family: inherit; }
 .stat-fill[data-nivel="medio"] { background: #F9CF30; }
 .stat-fill[data-nivel="alto"] { background: #74CB48; }
 
-/* =====================================================================
-   ELEMENTOS FLOTANTES: ayuda, Pokéball con física, transiciones
-   ===================================================================== */
 .btn-ayuda {
   position: fixed; left: 18px; bottom: 18px; z-index: 50; width: 52px; height: 52px; cursor: pointer;
   background: var(--sun); border: 4px solid var(--ink); border-radius: 50%; font: 400 1.1rem var(--font-px); color: var(--ink);
@@ -573,9 +539,6 @@ button { font-family: inherit; }
   border-radius: 50%; box-shadow: 0 0 0 200vmax var(--ink); pointer-events: none;
 }
 
-/* =====================================================================
-   TUTORIAL GUIADO
-   ===================================================================== */
 #tour { position: fixed; inset: 0; z-index: 100; transition: opacity .28s; }
 #tour.saliendo { opacity: 0; }
 .tour-escudo { position: absolute; inset: 0; cursor: pointer; }
@@ -599,7 +562,6 @@ button { font-family: inherit; }
 .tour-burbuja.visible { opacity: 1; animation: pop-burbuja .5s var(--spring); }
 @keyframes pop-burbuja { from { transform: scale(.82) translateY(10px); } }
 
-/* Flecha que apunta al elemento explicado (rebota hacia él) */
 .tour-flecha {
   position: absolute; width: 26px; height: 26px; background: #fff; border: 4px solid var(--ink); transform: rotate(45deg);
   margin: -13px 0 0 -13px; z-index: 2;
@@ -651,7 +613,6 @@ button { font-family: inherit; }
 .tour-saltar:focus-visible, .tour-sig:focus-visible { outline: 3px solid var(--lens); outline-offset: 2px; }
 .tour-saltar[hidden] + .tour-sig { margin-left: auto; }
 
-/* Personaje que entra caminando (sprite de ForestNpcs_Animations) */
 .tour-caminante {
   position: fixed; left: -70px; bottom: 14vh; width: 54px; height: 78px; image-rendering: pixelated;
   background: url("../assets/sprites/ForestNpcs_Animations.png") -216px -780px / 648px 1248px no-repeat;
@@ -672,9 +633,6 @@ button { font-family: inherit; }
 .tour-caminante.admira .tour-admira { display: block; animation: sorpresa .4s var(--spring); }
 @keyframes sorpresa { from { scale: 0; translate: -50% 20px; } }
 
-/* =====================================================================
-   RESPONSIVE
-   ===================================================================== */
 @media (max-width: 720px) {
   .modal-tarjeta { grid-template-columns: 1fr; }
   .modal-arte { min-height: 220px; }
@@ -695,7 +653,6 @@ button { font-family: inherit; }
   .tour-texto { font-size: .56rem; }
 }
 
-/* Respeta a quienes piden menos movimiento en su sistema */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important;
@@ -703,16 +660,14 @@ button { font-family: inherit; }
   .hierba, .nube { animation: none !important; }
 }
 
-/* ===== Correcciones de posiciones ===== */
 .aviso-archivo { position: fixed; inset: 12px 12px auto; z-index: 200; margin: 0; padding: 14px;
   background: #fff; border: 3px solid var(--ink); border-radius: 12px; font-weight: 600; text-align: center; }
-/* La Pokédex ya no flota: los botones no se mueven bajo el cursor */
+
 .dex { animation: entra-dex .9s var(--spring) backwards; }
-/* La Pokéball de juguete no tapa las tarjetas ni los campos */
+
 body[data-vista="principal"] .pokeball-toy { display: none; }
 .auth-wrapper { padding-block: 16px; }
 
-/* Portátiles (poca altura): la Pokédex cabe sin desplazarse */
 @media (min-width: 721px) and (max-height: 900px) {
   .dex { width: 520px; }
   .dex-pie, .auth-sub { display: none; }

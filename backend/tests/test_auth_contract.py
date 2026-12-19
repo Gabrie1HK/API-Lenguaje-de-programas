@@ -1,106 +1,113 @@
-"""Pruebas de contrato HTTP para /api/v1/auth.
-
-Ejecutar desde la carpeta backend:
-
-    python -m unittest discover -s tests -v
-
-No requieren un servidor en ejecucion: usan el TestClient de FastAPI.
-"""
-
 import unittest
 
 from fastapi.testclient import TestClient
 
 from main import app
+from pokedex_api.db.users import get_user_by_email
 
 client = TestClient(app)
 
 REGISTER = "/api/v1/auth/register"
 LOGIN = "/api/v1/auth/login"
 
-PASSWORD = "secreta123"
+PASSWORD = "Secreta123!"
+OTRA_PASSWORD = "OtraClave456!"
 EMAIL = "ana.contrato@example.com"
 
 
-def payload_registro(email=EMAIL, password=PASSWORD, confirm=None):
-    return {
+def registrar(email=EMAIL, password=PASSWORD, confirm=None, **cambios):
+    datos = {
         "nombre": "Ana",
         "apellido": "Lopez",
         "email": email,
         "password": password,
         "confirm_password": password if confirm is None else confirm,
     }
+    datos.update(cambios)
+    return client.post(REGISTER, json=datos)
+
+
+def iniciar(email=EMAIL, password=PASSWORD):
+    return client.post(LOGIN, json={"email": email, "password": password})
 
 
 def asegurar_usuario(email=EMAIL):
-    """Registra el usuario si aun no existe (la BD vive en memoria)."""
-    respuesta = client.post(REGISTER, json=payload_registro(email))
-    if respuesta.status_code == 400:
-        return
-    if respuesta.status_code != 201:
+    respuesta = registrar(email)
+    if respuesta.status_code not in (201, 400):
         raise AssertionError(f"No se pudo preparar el usuario: {respuesta.text}")
+
+
+def mensajes_422(respuesta):
+    return " | ".join(error["msg"] for error in respuesta.json()["detail"])
 
 
 class RegistroTests(unittest.TestCase):
     def test_registro_correcto_devuelve_201(self):
-        respuesta = client.post(
-            REGISTER, json=payload_registro("nuevo.registro@example.com")
-        )
+        respuesta = registrar("nuevo.registro@example.com")
 
         self.assertEqual(respuesta.status_code, 201)
         cuerpo = respuesta.json()
-        self.assertEqual(
-            set(cuerpo), {"id", "nombre", "apellido", "email"}
-        )
+        self.assertEqual(set(cuerpo), {"id", "nombre", "apellido", "email"})
         self.assertIsInstance(cuerpo["id"], int)
         self.assertEqual(cuerpo["nombre"], "Ana")
         self.assertEqual(cuerpo["apellido"], "Lopez")
         self.assertEqual(cuerpo["email"], "nuevo.registro@example.com")
 
     def test_passwords_distintas_devuelve_422(self):
-        respuesta = client.post(
-            REGISTER,
-            json=payload_registro(
-                "pass.distintas@example.com", confirm="otraClave456"
-            ),
-        )
+        respuesta = registrar("pass.distintas@example.com", confirm=OTRA_PASSWORD)
 
         self.assertEqual(respuesta.status_code, 422)
-        detalle = respuesta.json()["detail"]
-        self.assertIsInstance(detalle, list)
-        mensajes = " | ".join(error["msg"] for error in detalle)
-        self.assertIn("Las contraseñas no coinciden", mensajes)
+        self.assertIsInstance(respuesta.json()["detail"], list)
+        self.assertIn("Las contraseñas no coinciden", mensajes_422(respuesta))
 
     def test_correo_existente_devuelve_400(self):
         email = "duplicado@example.com"
-        primera = client.post(REGISTER, json=payload_registro(email))
-        self.assertEqual(primera.status_code, 201)
+        self.assertEqual(registrar(email).status_code, 201)
 
-        # El correo se compara sin distinguir mayusculas.
-        segunda = client.post(
-            REGISTER, json=payload_registro("DUPLICADO@Example.com")
-        )
+        respuesta = registrar("DUPLICADO@Example.com")
 
-        self.assertEqual(segunda.status_code, 400)
+        self.assertEqual(respuesta.status_code, 400)
         self.assertEqual(
-            segunda.json()["detail"], "El correo electrónico ya está registrado"
+            respuesta.json()["detail"], "El correo electrónico ya está registrado"
         )
 
     def test_nombres_solo_espacios_devuelve_422(self):
-        datos = payload_registro("espacios@example.com")
-        datos["nombre"] = "   "
-        datos["apellido"] = "  "
-
-        respuesta = client.post(REGISTER, json=datos)
-
+        respuesta = registrar(
+            "espacios@example.com", nombre="   ", apellido="  "
+        )
         self.assertEqual(respuesta.status_code, 422)
 
     def test_password_corta_devuelve_422(self):
-        datos = payload_registro("corta@example.com", password="abc", confirm="abc")
-
-        respuesta = client.post(REGISTER, json=datos)
-
+        respuesta = registrar("corta@example.com", password="Abcde1!")
         self.assertEqual(respuesta.status_code, 422)
+
+    def test_password_invalida_por_composicion_devuelve_422(self):
+        casos = [
+            ("sin.mayuscula@example.com", "secreta123!", "mayúscula"),
+            ("sin.minuscula@example.com", "SECRETA123!", "minúscula"),
+            ("sin.digito@example.com", "Secreta!!!", "dígito"),
+            ("sin.especial@example.com", "Secreta123", "carácter especial"),
+            ("enie.especial@example.com", "Secretañ1", "carácter especial"),
+        ]
+        for email, password, requisito in casos:
+            with self.subTest(password=password):
+                respuesta = registrar(email, password=password)
+                self.assertEqual(respuesta.status_code, 422)
+                self.assertIn(requisito, mensajes_422(respuesta))
+
+    def test_password_valida_de_8_caracteres_devuelve_201(self):
+        respuesta = registrar("longitud.minima@example.com", password="Abcdef1!")
+        self.assertEqual(respuesta.status_code, 201)
+
+    def test_registro_guarda_hash_argon2id_no_texto_plano(self):
+        email = "hash.argon2@example.com"
+        respuesta = registrar(email)
+
+        self.assertEqual(respuesta.status_code, 201)
+        usuario = get_user_by_email(email)
+        self.assertIsNotNone(usuario)
+        self.assertTrue(usuario["password_hash"].startswith("$argon2id$"))
+        self.assertNotEqual(usuario["password_hash"], PASSWORD)
 
 
 class LoginTests(unittest.TestCase):
@@ -108,9 +115,7 @@ class LoginTests(unittest.TestCase):
         asegurar_usuario()
 
     def test_login_correcto_devuelve_200(self):
-        respuesta = client.post(
-            LOGIN, json={"email": EMAIL, "password": PASSWORD}
-        )
+        respuesta = iniciar()
 
         self.assertEqual(respuesta.status_code, 200)
         cuerpo = respuesta.json()
@@ -121,16 +126,11 @@ class LoginTests(unittest.TestCase):
         self.assertEqual(cuerpo["usuario"]["email"], EMAIL)
 
     def test_login_acepta_correo_en_mayusculas(self):
-        respuesta = client.post(
-            LOGIN, json={"email": "ANA.Contrato@Example.com", "password": PASSWORD}
-        )
-
+        respuesta = iniciar("ANA.Contrato@Example.com")
         self.assertEqual(respuesta.status_code, 200)
 
     def test_password_incorrecta_devuelve_401(self):
-        respuesta = client.post(
-            LOGIN, json={"email": EMAIL, "password": "incorrecta"}
-        )
+        respuesta = iniciar(password="Incorrecta1!")
 
         self.assertEqual(respuesta.status_code, 401)
         self.assertEqual(
@@ -138,9 +138,7 @@ class LoginTests(unittest.TestCase):
         )
 
     def test_correo_inexistente_devuelve_401(self):
-        respuesta = client.post(
-            LOGIN, json={"email": "nadie@example.com", "password": PASSWORD}
-        )
+        respuesta = iniciar("nadie@example.com")
 
         self.assertEqual(respuesta.status_code, 401)
         self.assertEqual(
@@ -148,53 +146,37 @@ class LoginTests(unittest.TestCase):
         )
 
     def test_password_vacia_devuelve_401(self):
-        respuesta = client.post(LOGIN, json={"email": EMAIL, "password": ""})
-
-        self.assertEqual(respuesta.status_code, 401)
+        self.assertEqual(iniciar(password="").status_code, 401)
 
 
 class NoExposicionDeCredencialesTests(unittest.TestCase):
-    """Ninguna respuesta debe contener la contrasena ni un hash."""
-
     def setUp(self):
         asegurar_usuario()
 
     def verificar_sin_fugas(self, respuesta):
         texto = respuesta.text
         self.assertNotIn(PASSWORD, texto)
-        self.assertNotIn("otraClave456", texto)
+        self.assertNotIn(OTRA_PASSWORD, texto)
         self.assertNotIn("password_hash", texto)
+        self.assertNotIn("$argon2", texto)
 
     def test_registro_correcto_no_expone_password(self):
-        self.verificar_sin_fugas(
-            client.post(REGISTER, json=payload_registro("fuga1@example.com"))
-        )
+        self.verificar_sin_fugas(registrar("fuga1@example.com"))
 
     def test_registro_duplicado_no_expone_password(self):
-        self.verificar_sin_fugas(
-            client.post(REGISTER, json=payload_registro("fuga2@example.com"))
-        )
-        self.verificar_sin_fugas(
-            client.post(REGISTER, json=payload_registro("fuga2@example.com"))
-        )
+        self.verificar_sin_fugas(registrar("fuga2@example.com"))
+        self.verificar_sin_fugas(registrar("fuga2@example.com"))
 
     def test_registro_422_no_reenvia_password(self):
-        respuesta = client.post(
-            REGISTER,
-            json=payload_registro("fuga3@example.com", confirm="otraClave456"),
-        )
+        respuesta = registrar("fuga3@example.com", confirm=OTRA_PASSWORD)
         self.assertEqual(respuesta.status_code, 422)
         self.verificar_sin_fugas(respuesta)
 
     def test_login_correcto_no_expone_password(self):
-        self.verificar_sin_fugas(
-            client.post(LOGIN, json={"email": EMAIL, "password": PASSWORD})
-        )
+        self.verificar_sin_fugas(iniciar())
 
     def test_login_incorrecto_no_expone_password(self):
-        self.verificar_sin_fugas(
-            client.post(LOGIN, json={"email": EMAIL, "password": "incorrecta"})
-        )
+        self.verificar_sin_fugas(iniciar(password="Incorrecta1!"))
 
 
 if __name__ == "__main__":
