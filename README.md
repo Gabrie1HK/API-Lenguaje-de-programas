@@ -108,7 +108,7 @@ La aplicación está publicada en Vercel.
 Para el despliegue se usan dos archivos en la raíz:
 
 - `app.py`: punto de entrada que Vercel detecta; importa la app de `backend/main.py`.
-- `requirements.txt`: incluye `-r backend/requirements.txt`, así que reutiliza las dependencias del backend sin duplicar la lista.
+- `requirements.txt`: copia de `backend/requirements.txt`, porque el constructor de Python de Vercel no admite referencias `-r`. Si cambian las dependencias del backend, actualiza también esta copia.
 
 > [!NOTE]
 > Los usuarios se guardan en la memoria del servidor. En Vercel una cuenta puede desaparecer en cualquier momento, porque las instancias se reinician o se crean otras nuevas. La ejecución local conserva las cuentas mientras el servidor siga encendido.
